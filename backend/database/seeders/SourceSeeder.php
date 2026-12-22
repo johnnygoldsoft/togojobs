@@ -1,0 +1,40 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Source;
+use Illuminate\Database\Seeder;
+
+class SourceSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $sources = [
+            [
+                'name' => 'Mock TogoJobs',
+                'base_url' => 'https://togojobs.local/mock',
+                'scraper_type' => 'mock',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'EmploiTogo',
+                'base_url' => 'https://www.emploitogo.info',
+                'scraper_type' => 'html',
+                'is_active' => false,
+            ],
+            [
+                'name' => 'ANPE Togo',
+                'base_url' => 'https://www.anpetogo.org',
+                'scraper_type' => 'html',
+                'is_active' => false,
+            ],
+        ];
+
+        foreach ($sources as $source) {
+            Source::updateOrCreate(
+                ['name' => $source['name']],
+                $source
+            );
+        }
+    }
+}
