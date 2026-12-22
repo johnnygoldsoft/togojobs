@@ -1,6 +1,8 @@
-# Projet Laravel + React
+# TogoJobs
 
-Projet local avec un backend Laravel 12, une interface React/TypeScript et Tailwind CSS v4. La base MariaDB/MySQL est fournie par XAMPP.
+Plateforme d’agrégation d’offres d’emploi et de stages au Togo. Le socle utilise Laravel 12, React/TypeScript et Tailwind CSS v4, avec MariaDB/MySQL via XAMPP en local.
+
+Le cahier des charges et la roadmap de développement sont dans [sp_cifications_et_roadmap_togojobs.md](sp_cifications_et_roadmap_togojobs.md).
 
 ## Prérequis
 
