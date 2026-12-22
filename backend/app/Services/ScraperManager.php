@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Services;
+
+use App\Contracts\JobScraperInterface;
+use App\Models\JobListing;
+use App\Models\ScrapeLog;
+use App\Models\Source;
+use App\Services\Scrapers\MockScraper;
+use InvalidArgumentException;
+use Throwable;
+
+class ScraperManager
+{
+    public function __construct(
+        private readonly JobNormalizer $normalizer
+    ) {}
+
+    public function resolveScraper(Source $source): JobScraperInterface
+    {
+        return match ($source->scraper_type) {
+            'mock' => app(MockScraper::class),
+            default => throw new InvalidArgumentException("Unsupported scraper type: {$source->scraper_type}"),
+        };
+    }
+
+    public function scrapeSource(Source $source): ScrapeLog
+    {
+        $found = 0;
+        $created = 0;
+
+        try {
+            $scraper = $this->resolveScraper($source);
+            $rawItems = $scraper->scrape($source);
+            $found = count($rawItems);
+
+            foreach ($rawItems as $rawItem) {
+                $normalized = $this->normalizer->normalize($rawItem);
+
+                if ($normalized['title'] === '' || $normalized['source_url'] === '') {
+                    continue;
+                }
+
+                $listing = JobListing::firstOrCreate(
+                    ['external_hash' => $normalized['external_hash']],
+                    array_merge($normalized, ['source_id' => $source->id])
+                );
+
+                if ($listing->wasRecentlyCreated) {
+                    $created++;
+                }
+            }
+
+            $source->update(['last_scraped_at' => now()]);
+
+            return ScrapeLog::create([
+                'source_id' => $source->id,
+                'status' => 'success',
+                'items_found' => $found,
+                'items_created' => $created,
+                'executed_at' => now(),
+            ]);
+        } catch (Throwable $e) {
+            return ScrapeLog::create([
+                'source_id' => $source->id,
+                'status' => 'failed',
+                'items_found' => $found,
+                'items_created' => $created,
+                'error_message' => $e->getMessage(),
+                'executed_at' => now(),
+            ]);
+        }
+    }
+}
