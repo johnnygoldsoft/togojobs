@@ -13,7 +13,8 @@ use Throwable;
 class ScraperManager
 {
     public function __construct(
-        private readonly JobNormalizer $normalizer
+        private readonly JobNormalizer $normalizer,
+        private readonly TelegramNotifier $telegramNotifier,
     ) {}
 
     public function resolveScraper(Source $source): JobScraperInterface
@@ -48,6 +49,7 @@ class ScraperManager
 
                 if ($listing->wasRecentlyCreated) {
                     $created++;
+                    $this->telegramNotifier->notifyNewJob($listing);
                 }
             }
 
