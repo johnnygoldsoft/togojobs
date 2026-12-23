@@ -13,10 +13,13 @@ import {
   Rss,
   Search,
   Share2,
+  Shield,
   Sparkles,
   Upload,
+  User,
   X,
 } from 'lucide-react'
+import { AdminModal, AuthModal, type AuthUser, ProfileModal } from './SaasModals'
 
 type JobListing = {
   id: number
@@ -76,6 +79,36 @@ export function App() {
   const [cvScores, setCvScores] = useState<Record<number, number> | null>(null)
   const [cvKeywords, setCvKeywords] = useState<string[]>([])
   const [cvLoading, setCvLoading] = useState(false)
+
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('togojobs_token'))
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
+
+  useEffect(() => {
+    if (!token) return
+    fetch(`${apiBaseUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => {
+        setUser(data.user)
+        if (Array.isArray(data.favorite_ids)) setFavorites(data.favorite_ids)
+        if (data.user?.cv_path) {
+          fetch(`${apiBaseUrl}/api/profile/matches`, {
+            headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+          })
+            .then((mr) => (mr.ok ? mr.json() : null))
+            .then((m) => m && setCvScores(m.scores))
+        }
+      })
+      .catch(() => {
+        localStorage.removeItem('togojobs_token')
+        setToken(null)
+        setUser(null)
+      })
+  }, [token])
 
   const handleCvUpload = async (file: File) => {
     setCvLoading(true)
@@ -258,7 +291,7 @@ export function App() {
                 }`}
               >
                 <Bookmark className="w-3.5 h-3.5" />
-                <span>Favoris</span>
+                <span className="hidden sm:inline">Favoris</span>
                 <span
                   className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
                     onlyFavorites
@@ -269,6 +302,37 @@ export function App() {
                   {favorites.length}
                 </span>
               </button>
+
+              {user ? (
+                <>
+                  {user.role === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => setAdminOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition"
+                    >
+                      <Shield className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Admin</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Profil</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthOpen(true)}
+                  className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition"
+                >
+                  Connexion
+                </button>
+              )}
             </nav>
           </div>
         </header>
@@ -754,6 +818,44 @@ export function App() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <AuthModal
+          open={authOpen}
+          onClose={() => setAuthOpen(false)}
+          apiBaseUrl={apiBaseUrl}
+          onSuccess={(u, t) => {
+            localStorage.setItem('togojobs_token', t)
+            setToken(t)
+            setUser(u)
+          }}
+        />
+
+        {user && token && (
+          <ProfileModal
+            open={profileOpen}
+            onClose={() => setProfileOpen(false)}
+            user={user}
+            token={token}
+            apiBaseUrl={apiBaseUrl}
+            onUserUpdate={setUser}
+            onMatchesLoaded={setCvScores}
+            onLogout={() => {
+              localStorage.removeItem('togojobs_token')
+              setToken(null)
+              setUser(null)
+              setCvScores(null)
+            }}
+          />
+        )}
+
+        {user?.role === 'admin' && token && (
+          <AdminModal
+            open={adminOpen}
+            onClose={() => setAdminOpen(false)}
+            token={token}
+            apiBaseUrl={apiBaseUrl}
+          />
+        )}
 
         <footer className="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-500">
           TogoJobs &copy; {new Date().getFullYear()} — Agrégateur d'offres d'emploi et de stages au Togo.
