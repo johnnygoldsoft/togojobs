@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\AdminApiController;
+use App\Http\Controllers\Api\ArticleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CvMatchController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\SettingController;
 use App\Http\Middleware\EnsureIsAdmin;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +14,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/jobs', [JobController::class, 'index']);
 Route::get('/jobs/{job}', [JobController::class, 'show']);
 Route::post('/cv/match', CvMatchController::class);
+
+Route::get('/articles', [ArticleController::class, 'index']);
+Route::get('/articles/{slug}', [ArticleController::class, 'show']);
+Route::get('/settings/public', [SettingController::class, 'publicSettings']);
 
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
@@ -40,6 +46,10 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureIsAdmin::class])->grou
     Route::patch('/sources/{source}/toggle', [AdminApiController::class, 'toggleSource']);
     Route::delete('/sources/{source}', [AdminApiController::class, 'deleteSource']);
     Route::post('/sources/{source}/scrape', [AdminApiController::class, 'scrapeSource']);
+    Route::post('/articles', [ArticleController::class, 'store']);
+    Route::delete('/articles/{article}', [ArticleController::class, 'destroy']);
+    Route::get('/settings', [SettingController::class, 'adminIndex']);
+    Route::put('/settings', [SettingController::class, 'adminUpdate']);
 });
 
 Route::get('/health', function () {
