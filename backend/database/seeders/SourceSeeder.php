@@ -14,7 +14,7 @@ class SourceSeeder extends Seeder
                 'name' => 'Mock TogoJobs',
                 'base_url' => 'https://togojobs.local/mock',
                 'scraper_type' => 'mock',
-                'is_active' => true,
+                'is_active' => false,
             ],
             [
                 'name' => 'EmploiTogo',
