@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\JobListing;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class JobController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $query = JobListing::query()
+            ->with('source:id,name')
+            ->where('status', 'active');
+
+        if ($search = trim((string) $request->query('q', ''))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('company', 'like', "%{$search}%")
+                    ->orWhere('summary', 'like', "%{$search}%");
+            });
+        }
+
+        if ($jobType = trim((string) $request->query('job_type', ''))) {
+            $query->where('job_type', $jobType);
+        }
+
+        if ($location = trim((string) $request->query('location', ''))) {
+            $query->where('location', $location);
+        }
+
+        if ($category = trim((string) $request->query('category', ''))) {
+            $query->where('category', $category);
+        }
+
+        $jobs = $query->orderByDesc('published_at')->paginate(12);
+
+        $locations = JobListing::query()
+            ->where('status', 'active')
+            ->whereNotNull('location')
+            ->distinct()
+            ->orderBy('location')
+            ->pluck('location');
+
+        return response()->json([
+            'jobs' => $jobs,
+            'locations' => $locations,
+        ]);
+    }
+
+    public function show(JobListing $job): JsonResponse
+    {
+        $job->load('source:id,name');
+
+        return response()->json($job);
+    }
+}
