@@ -23,6 +23,12 @@ class SourceSeeder extends Seeder
                 'is_active' => true,
             ],
             [
+                'name' => 'ReliefWeb Togo',
+                'base_url' => 'https://reliefweb.int/jobs/rss.xml?search=Togo',
+                'scraper_type' => 'rss',
+                'is_active' => true,
+            ],
+            [
                 'name' => 'ANPE Togo',
                 'base_url' => 'https://www.anpetogo.org',
                 'scraper_type' => 'html',
