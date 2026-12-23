@@ -12,7 +12,9 @@ import {
   MapPin,
   Rss,
   Search,
+  Share2,
   Sparkles,
+  Upload,
   X,
 } from 'lucide-react'
 
@@ -70,6 +72,58 @@ export function App() {
     }
   })
   const [selectedJob, setSelectedJob] = useState<JobListing | null>(null)
+  const [copiedId, setCopiedId] = useState<number | null>(null)
+  const [cvScores, setCvScores] = useState<Record<number, number> | null>(null)
+  const [cvKeywords, setCvKeywords] = useState<string[]>([])
+  const [cvLoading, setCvLoading] = useState(false)
+
+  const handleCvUpload = async (file: File) => {
+    setCvLoading(true)
+    try {
+      const formData = new FormData()
+      formData.append('cv', file)
+      const res = await fetch(`${apiBaseUrl}/api/cv/match`, {
+        method: 'POST',
+        body: formData,
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = (await res.json()) as {
+        top_keywords: string[]
+        scores: Record<number, number>
+      }
+      setCvScores(data.scores)
+      setCvKeywords(data.top_keywords)
+    } catch {
+      setError("Impossible d'analyser le CV PDF. Vérifiez que le fichier est un PDF valide (< 5 Mo).")
+    } finally {
+      setCvLoading(false)
+    }
+  }
+
+  const getShareUrl = (job: JobListing) => {
+    const url = new URL(window.location.href)
+    url.searchParams.set('job', String(job.id))
+    return url.toString()
+  }
+
+  const handleShare = async (job: JobListing) => {
+    const shareUrl = getShareUrl(job)
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${job.title} — TogoJobs`,
+          text: `${job.title} (${job.job_type}) sur TogoJobs`,
+          url: shareUrl,
+        })
+        return
+      } catch {
+        // Fallback to copy
+      }
+    }
+    await navigator.clipboard.writeText(shareUrl)
+    setCopiedId(job.id)
+    setTimeout(() => setCopiedId(null), 2000)
+  }
 
   const apiBaseUrl = import.meta.env.VITE_API_URL ?? ''
 
@@ -106,6 +160,14 @@ export function App() {
   }, [page, jobType, category, location])
 
   useEffect(() => {
+    const jobParam = new URLSearchParams(window.location.search).get('job')
+    if (jobParam && jobs.length > 0 && !selectedJob) {
+      const found = jobs.find((j) => String(j.id) === jobParam)
+      if (found) setSelectedJob(found)
+    }
+  }, [jobs])
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelectedJob(null)
     }
@@ -121,9 +183,12 @@ export function App() {
     localStorage.setItem(FAV_KEY, JSON.stringify(next))
   }
 
-  const displayedJobs = onlyFavorites
-    ? jobs.filter((job) => favorites.includes(job.id))
-    : jobs
+  const displayedJobs = (
+    onlyFavorites ? jobs.filter((job) => favorites.includes(job.id)) : [...jobs]
+  ).sort((a, b) => {
+    if (!cvScores) return 0
+    return (cvScores[b.id] ?? 0) - (cvScores[a.id] ?? 0)
+  })
 
   return (
     <MotionConfig reducedMotion="user">
@@ -261,6 +326,47 @@ export function App() {
 
         {/* Main Content */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+          {/* CV Matching Bar */}
+          <div className="bg-indigo-50/80 border border-indigo-200/80 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-bold text-indigo-950">
+                Matching intelligent par CV (PDF)
+              </p>
+              <p className="text-xs text-indigo-700">
+                {cvScores
+                  ? `CV analysé • Mots-clés : ${cvKeywords.slice(0, 6).join(', ')}`
+                  : 'Importez votre CV pour trier les offres selon votre profil.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {cvScores && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCvScores(null)
+                    setCvKeywords([])
+                  }}
+                  className="text-xs font-semibold text-indigo-700 hover:underline px-2 py-1"
+                >
+                  Réinitialiser
+                </button>
+              )}
+              <label className="cursor-pointer inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{cvLoading ? 'Analyse...' : 'Importer mon CV (PDF)'}</span>
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) handleCvUpload(file)
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
           {/* Category Chips */}
           {categories.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 mb-5">
@@ -430,20 +536,40 @@ export function App() {
                                 {job.category}
                               </span>
                             )}
+                            {cvScores && cvScores[job.id] !== undefined && (
+                              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                Match {cvScores[job.id]}%
+                              </span>
+                            )}
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => toggleFavorite(job.id)}
-                            aria-label="Sauvegarder l'offre"
-                            className={`p-1.5 rounded-lg border transition ${
-                              isFav
-                                ? 'text-amber-600 border-amber-300 bg-amber-50'
-                                : 'text-slate-400 border-slate-200 hover:text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <Bookmark className={`w-4 h-4 ${isFav ? 'fill-amber-500' : ''}`} />
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleShare(job)}
+                              aria-label="Partager l'offre"
+                              title="Partager"
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition"
+                            >
+                              {copiedId === job.id ? (
+                                <span className="text-[10px] font-bold text-indigo-600 px-1">Copié</span>
+                              ) : (
+                                <Share2 className="w-4 h-4" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleFavorite(job.id)}
+                              aria-label="Sauvegarder l'offre"
+                              className={`p-1.5 rounded-lg border transition ${
+                                isFav
+                                  ? 'text-amber-600 border-amber-300 bg-amber-50'
+                                  : 'text-slate-400 border-slate-200 hover:text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <Bookmark className={`w-4 h-4 ${isFav ? 'fill-amber-500' : ''}`} />
+                            </button>
+                          </div>
                         </div>
 
                         <h2
@@ -585,6 +711,32 @@ export function App() {
                 <div className="text-sm text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-100 mb-6 leading-relaxed">
                   {selectedJob.summary ||
                     'Consultez les détails complets directement sur le site source.'}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 mb-4">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(selectedJob.title + ' - ' + getShareUrl(selectedJob))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition"
+                  >
+                    WhatsApp
+                  </a>
+                  <a
+                    href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(getShareUrl(selectedJob))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition"
+                  >
+                    LinkedIn
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => handleShare(selectedJob)}
+                    className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                  >
+                    {copiedId === selectedJob.id ? 'Lien copié !' : 'Copier le lien'}
+                  </button>
                 </div>
 
                 <a
