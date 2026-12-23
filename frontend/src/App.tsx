@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  Layers,
   MapPin,
   Rss,
   Search,
@@ -37,6 +38,7 @@ type JobsResponse = {
     total: number
   }
   locations: string[]
+  categories: string[]
 }
 
 const FAV_KEY = 'togojobs_favorites'
@@ -47,12 +49,14 @@ const HERO_IMAGE =
 export function App() {
   const [jobs, setJobs] = useState<JobListing[]>([])
   const [locations, setLocations] = useState<string[]>([])
+  const [categories, setCategories] = useState<string[]>([])
   const [totalJobs, setTotalJobs] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [q, setQ] = useState('')
   const [jobType, setJobType] = useState('')
+  const [category, setCategory] = useState('')
   const [location, setLocation] = useState('')
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
@@ -76,6 +80,7 @@ export function App() {
       const params = new URLSearchParams()
       if (q.trim()) params.set('q', q.trim())
       if (jobType) params.set('job_type', jobType)
+      if (category) params.set('category', category)
       if (location) params.set('location', location)
       params.set('page', String(targetPage))
 
@@ -86,6 +91,7 @@ export function App() {
       setLastPage(data.jobs.last_page)
       setTotalJobs(data.jobs.total)
       setLocations(data.locations)
+      setCategories(data.categories ?? [])
     } catch {
       setError(
         "Impossible de charger les offres. Vérifiez que le backend Laravel tourne sur le port 8010."
@@ -97,7 +103,7 @@ export function App() {
 
   useEffect(() => {
     fetchJobs(page)
-  }, [page, jobType, location])
+  }, [page, jobType, category, location])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -121,7 +127,10 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col selection:bg-emerald-100 selection:text-emerald-900">
+      <div
+        className="min-h-screen bg-slate-50 text-slate-900 flex flex-col selection:bg-indigo-100 selection:text-indigo-900"
+        style={{ fontFamily: "'Inter', sans-serif" }}
+      >
         {/* Sticky Glassmorphic Navbar */}
         <header className="sticky top-0 z-30 backdrop-blur-md bg-white/85 border-b border-slate-200/80">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -130,17 +139,21 @@ export function App() {
               onClick={() => {
                 setQ('')
                 setJobType('')
+                setCategory('')
                 setLocation('')
                 setOnlyFavorites(false)
                 setPage(1)
               }}
               className="flex items-center gap-2.5 text-left group focus:outline-none"
             >
-              <span className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-sm group-hover:bg-emerald-800 transition">
+              <span className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition">
                 <Briefcase className="w-4 h-4" />
               </span>
-              <span className="text-xl font-bold tracking-tight text-slate-900">
-                Togo<span className="text-emerald-700">Jobs</span>
+              <span
+                className="text-xl font-extrabold tracking-tight text-slate-900"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              >
+                Togo<span className="text-indigo-600">Jobs</span>
               </span>
             </button>
 
@@ -166,7 +179,7 @@ export function App() {
                 rel="noopener noreferrer"
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition"
               >
-                <Rss className="w-3.5 h-3.5 text-amber-600" />
+                <Rss className="w-3.5 h-3.5 text-indigo-600" />
                 <span>RSS</span>
               </a>
 
@@ -175,7 +188,7 @@ export function App() {
                 onClick={() => setOnlyFavorites(!onlyFavorites)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition ${
                   onlyFavorites
-                    ? 'bg-emerald-700 text-white border-emerald-700'
+                    ? 'bg-indigo-600 text-white border-indigo-600'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -185,7 +198,7 @@ export function App() {
                   className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
                     onlyFavorites
                       ? 'bg-white/20 text-white'
-                      : 'bg-emerald-100 text-emerald-800'
+                      : 'bg-indigo-100 text-indigo-800'
                   }`}
                 >
                   {favorites.length}
@@ -195,8 +208,8 @@ export function App() {
           </div>
         </header>
 
-        {/* SaaS Hero Section */}
-        <section className="relative overflow-hidden bg-white border-b border-slate-200/80">
+        {/* Dark SaaS Hero Section */}
+        <section className="relative overflow-hidden bg-slate-950 text-white border-b border-slate-800">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -204,19 +217,22 @@ export function App() {
               transition={{ duration: 0.45 }}
               className="lg:col-span-7"
             >
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-semibold mb-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-semibold mb-4">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Agrégateur temps réel • {totalJobs} offres actives</span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15] mb-4">
-                Trouvez votre prochain{' '}
-                <span className="text-emerald-700">emploi ou stage</span> au Togo.
+              <h1
+                className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.15] mb-4"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              >
+                Votre carrière au Togo,{' '}
+                <span className="text-indigo-400">centralisée et claire.</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
-                Toutes les opportunités d'EmploiTogo, ReliefWeb et des acteurs locaux
-                centralisées, normalisées et mises à jour automatiquement.
+              <p className="text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed">
+                Offres d'emploi et stages d'EmploiTogo, ReliefWeb et des acteurs locaux
+                catégorisés automatiquement.
               </p>
             </motion.div>
 
@@ -226,17 +242,17 @@ export function App() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="lg:col-span-5 relative hidden sm:block"
             >
-              <div className="relative rounded-2xl overflow-hidden shadow-lg border border-slate-200/80 aspect-[16/10]">
+              <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-slate-800 aspect-[16/10]">
                 <img
                   src={HERO_IMAGE}
                   alt="Équipe professionnelle au Togo"
                   className="w-full h-full object-cover"
                   loading="eager"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent" />
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs bg-slate-900/70 backdrop-blur-sm px-3 py-2 rounded-xl">
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs bg-slate-900/80 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-700/60">
                   <span className="font-medium">Lomé • Kara • Sokodé</span>
-                  <span className="text-emerald-300 font-semibold">Mise à jour auto</span>
+                  <span className="text-indigo-300 font-semibold">Sync auto 4h</span>
                 </div>
               </div>
             </motion.div>
@@ -245,40 +261,42 @@ export function App() {
 
         {/* Main Content */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
-          {/* Quick Contract Chips (Framer Motion layoutId) */}
-          <div className="flex flex-wrap items-center gap-2 mb-5">
-            {[
-              { label: 'Toutes les offres', value: '' },
-              { label: 'Stages', value: 'Stage' },
-              { label: 'CDI', value: 'CDI' },
-              { label: 'CDD', value: 'CDD' },
-              { label: 'Freelance', value: 'Freelance' },
-            ].map((chip) => {
-              const active = jobType === chip.value
-              return (
-                <button
-                  key={chip.label}
-                  type="button"
-                  onClick={() => {
-                    setJobType(chip.value)
-                    setPage(1)
-                  }}
-                  className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-                    active ? 'text-white' : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="activeContractChip"
-                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                      className="absolute inset-0 bg-emerald-700 rounded-full -z-0"
-                    />
-                  )}
-                  <span className="relative z-10">{chip.label}</span>
-                </button>
-              )
-            })}
-          </div>
+          {/* Category Chips */}
+          {categories.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mb-5">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 mr-1">
+                <Layers className="w-3.5 h-3.5" />
+                Catégories :
+              </span>
+              {['', ...categories].map((cat) => {
+                const active = category === cat
+                return (
+                  <button
+                    key={cat || 'all'}
+                    type="button"
+                    onClick={() => {
+                      setCategory(cat)
+                      setPage(1)
+                    }}
+                    className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                      active
+                        ? 'text-white'
+                        : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="activeCategoryChip"
+                        transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                        className="absolute inset-0 bg-indigo-600 rounded-full -z-0"
+                      />
+                    )}
+                    <span className="relative z-10">{cat || 'Toutes'}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           {/* Search & Filter Bar */}
           <form
@@ -296,7 +314,7 @@ export function App() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Mot-clé, poste, entreprise..."
-                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-transparent"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent"
               />
             </div>
 
@@ -308,7 +326,7 @@ export function App() {
                   setJobType(e.target.value)
                   setPage(1)
                 }}
-                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
               >
                 <option value="">Tous les contrats</option>
                 {['Stage', 'CDI', 'CDD', 'Freelance', 'Autre'].map((type) => (
@@ -327,7 +345,7 @@ export function App() {
                   setLocation(e.target.value)
                   setPage(1)
                 }}
-                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
               >
                 <option value="">Toutes villes</option>
                 {locations.map((loc) => (
@@ -340,7 +358,7 @@ export function App() {
 
             <button
               type="submit"
-              className="lg:col-span-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shadow-sm"
+              className="lg:col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shadow-sm"
             >
               Rechercher
             </button>
@@ -371,11 +389,12 @@ export function App() {
                 onClick={() => {
                   setQ('')
                   setJobType('')
+                  setCategory('')
                   setLocation('')
                   setOnlyFavorites(false)
                   setPage(1)
                 }}
-                className="text-sm text-emerald-700 font-semibold hover:underline"
+                className="text-sm text-indigo-600 font-semibold hover:underline"
               >
                 Réinitialiser les filtres
               </button>
@@ -392,23 +411,23 @@ export function App() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.25, delay: Math.min(index * 0.04, 0.25) }}
                       whileHover={{ y: -2 }}
-                      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+                      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2 mb-3">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span
                               className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                                 job.job_type === 'Stage'
                                   ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-indigo-100 text-indigo-800'
                               }`}
                             >
                               {job.job_type}
                             </span>
-                            {job.source?.name && (
-                              <span className="text-xs text-slate-400 font-medium">
-                                {job.source.name}
+                            {job.category && (
+                              <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                                {job.category}
                               </span>
                             )}
                           </div>
@@ -429,7 +448,8 @@ export function App() {
 
                         <h2
                           onClick={() => setSelectedJob(job)}
-                          className="text-base font-bold text-slate-900 mb-1.5 cursor-pointer hover:text-emerald-700 transition"
+                          className="text-base font-bold text-slate-900 mb-1.5 cursor-pointer hover:text-indigo-600 transition"
+                          style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
                         >
                           {job.title}
                         </h2>
@@ -464,7 +484,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => setSelectedJob(job)}
-                          className="text-emerald-700 font-semibold hover:underline"
+                          className="text-indigo-600 font-semibold hover:underline"
                         >
                           Voir l'aperçu →
                         </button>
@@ -513,7 +533,7 @@ export function App() {
               onClick={() => setSelectedJob(null)}
               role="dialog"
               aria-modal="true"
-              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 flex items-center justify-center p-4"
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 flex items-center justify-center p-4"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.96, y: 10 }}
@@ -524,9 +544,16 @@ export function App() {
                 className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-                    {selectedJob.job_type}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">
+                      {selectedJob.job_type}
+                    </span>
+                    {selectedJob.category && (
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                        {selectedJob.category}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setSelectedJob(null)}
@@ -537,7 +564,12 @@ export function App() {
                   </button>
                 </div>
 
-                <h2 className="text-xl font-bold text-slate-900 mb-2">{selectedJob.title}</h2>
+                <h2
+                  className="text-xl font-bold text-slate-900 mb-2"
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                >
+                  {selectedJob.title}
+                </h2>
 
                 <div className="flex flex-wrap gap-3 text-sm text-slate-600 mb-5">
                   <span className="inline-flex items-center gap-1.5">
@@ -559,7 +591,7 @@ export function App() {
                   href={selectedJob.source_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm px-6 py-3 rounded-xl transition shadow-sm"
+                  className="inline-flex items-center justify-center gap-2 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-6 py-3 rounded-xl transition shadow-sm"
                 >
                   <span>
                     Voir l'offre / Postuler sur {selectedJob.source?.name ?? 'la source'}

@@ -25,7 +25,7 @@ class JobNormalizer
             'company' => $company,
             'location' => $this->cleanText($raw['location'] ?? '') ?: 'Lomé',
             'job_type' => $this->detectJobType($raw['job_type'] ?? null, $title, $raw['summary'] ?? ''),
-            'category' => $this->cleanText($raw['category'] ?? '') ?: null,
+            'category' => $this->detectCategory($raw['category'] ?? null, $title, $raw['summary'] ?? ''),
             'summary' => Str::limit($this->cleanText($raw['summary'] ?? ''), 500),
             'source_url' => $sourceUrl,
             'published_at' => $this->parseDate($raw['published_at'] ?? null) ?? now(),
@@ -52,6 +52,21 @@ class JobNormalizer
             str_contains($haystack, 'cdi') => 'CDI',
             str_contains($haystack, 'cdd') => 'CDD',
             str_contains($haystack, 'freelance') || str_contains($haystack, 'consultant') => 'Freelance',
+            default => 'Autre',
+        };
+    }
+
+    public function detectCategory(?string $explicitCategory, string $title, string $summary = ''): string
+    {
+        $haystack = mb_strtolower(trim(($explicitCategory ?? '') . ' ' . $title . ' ' . $summary));
+
+        return match (true) {
+            preg_match('/(développeur|developer|informatique|data|logiciel|réseau|web|\bit\b|tech|ict)/u', $haystack) === 1 => 'Informatique & Tech',
+            preg_match('/(comptable|finance|audit|banque|trésorerie|fiscal|économ)/u', $haystack) === 1 => 'Finance & Comptabilité',
+            preg_match('/(marketing|communication|community|commercial|vente|digital)/u', $haystack) === 1 => 'Marketing & Communication',
+            preg_match('/(santé|médical|infirmier|humanitaire|nutrition|protection|unicef|health|wash|child)/u', $haystack) === 1 => 'Santé & Humanitaire',
+            preg_match('/(ressources humaines|\brh\b|assistant|secrétaire|administratif|juriste|management|officer)/u', $haystack) === 1 => 'Administration & RH',
+            preg_match('/(logistique|transport|chauffeur|génie civil|btp|ingénieur|maintenance|supply)/u', $haystack) === 1 => 'Logistique & BTP',
             default => 'Autre',
         };
     }

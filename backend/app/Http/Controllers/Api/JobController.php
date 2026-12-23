@@ -44,9 +44,17 @@ class JobController extends Controller
             ->orderBy('location')
             ->pluck('location');
 
+        $categories = JobListing::query()
+            ->where('status', 'active')
+            ->whereNotNull('category')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+
         return response()->json([
             'jobs' => $jobs,
             'locations' => $locations,
+            'categories' => $categories,
         ]);
     }
 
