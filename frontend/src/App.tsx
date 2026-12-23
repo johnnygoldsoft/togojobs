@@ -245,6 +245,41 @@ export function App() {
 
         {/* Main Content */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+          {/* Quick Contract Chips (Framer Motion layoutId) */}
+          <div className="flex flex-wrap items-center gap-2 mb-5">
+            {[
+              { label: 'Toutes les offres', value: '' },
+              { label: 'Stages', value: 'Stage' },
+              { label: 'CDI', value: 'CDI' },
+              { label: 'CDD', value: 'CDD' },
+              { label: 'Freelance', value: 'Freelance' },
+            ].map((chip) => {
+              const active = jobType === chip.value
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => {
+                    setJobType(chip.value)
+                    setPage(1)
+                  }}
+                  className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                    active ? 'text-white' : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="activeContractChip"
+                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                      className="absolute inset-0 bg-emerald-700 rounded-full -z-0"
+                    />
+                  )}
+                  <span className="relative z-10">{chip.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
           {/* Search & Filter Bar */}
           <form
             onSubmit={(e) => {
