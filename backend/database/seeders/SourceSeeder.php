@@ -18,9 +18,9 @@ class SourceSeeder extends Seeder
             ],
             [
                 'name' => 'EmploiTogo',
-                'base_url' => 'https://www.emploitogo.info',
-                'scraper_type' => 'html',
-                'is_active' => false,
+                'base_url' => 'https://www.emploitogo.info/feed/',
+                'scraper_type' => 'rss',
+                'is_active' => true,
             ],
             [
                 'name' => 'ANPE Togo',
