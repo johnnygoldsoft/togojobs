@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ArticleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CvMatchController;
 use App\Http\Controllers\Api\JobController;
+use App\Http\Controllers\Api\PreparationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SavedSearchController;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/jobs', [JobController::class, 'index']);
 Route::get('/jobs/{job}', [JobController::class, 'show']);
+Route::get('/jobs/{job}/preparation', [PreparationController::class, 'show'])->middleware('throttle:60,1');
 Route::post('/jobs/{job}/report', [ReportController::class, 'store'])->middleware('throttle:10,1');
 Route::post('/saved-searches/unsubscribe/{token}', [SavedSearchController::class, 'unsubscribe'])->middleware('throttle:30,1');
 Route::post('/cv/match', CvMatchController::class)->middleware('throttle:6,1');

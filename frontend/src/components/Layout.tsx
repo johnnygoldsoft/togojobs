@@ -200,6 +200,11 @@ export function Layout() {
                 </Link>
               </li>
               <li>
+                <Link to="/mon-espace/preparation" className="hover:text-ink">
+                  CV & préparation
+                </Link>
+              </li>
+              <li>
                 <Link to="/profil" className="hover:text-ink">
                   Mon CV enregistré
                 </Link>

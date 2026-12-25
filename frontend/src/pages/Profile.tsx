@@ -188,6 +188,9 @@ export function Profile() {
           <Link to="/mon-espace/alertes" className="btn-secondary">
             Mes alertes{alertCount !== null ? ` (${alertCount})` : ''}
           </Link>
+          <Link to="/mon-espace/preparation" className="btn-secondary">
+            CV & préparation
+          </Link>
         </div>
       </section>
 

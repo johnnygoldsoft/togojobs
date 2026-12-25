@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Bookmark, Calendar, ExternalLink, Flag, MapPin, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { ShareButtons } from '../components/ShareButtons'
+import { PreparationPanel } from '../components/PreparationPanel'
 import { useAuth } from '../context/AuthContext'
 import { api, trackEvent } from '../lib/api'
 import { applySeo, getSiteName } from '../lib/seo'
@@ -23,6 +24,7 @@ export function JobDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [trackedMsg, setTrackedMsg] = useState<string | null>(null)
+  const [prepOpen, setPrepOpen] = useState(false)
 
   const [reportOpen, setReportOpen] = useState(false)
   const [reportReason, setReportReason] = useState('arnaque')
@@ -289,6 +291,35 @@ export function JobDetail() {
                 {job.summary ||
                   'Consultez l’annonce complète et postulez directement sur le site de la source.'}
               </p>
+            </div>
+
+            <div className="mt-8 border-t border-line pt-6">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+                    Préparation de candidature
+                  </p>
+                  <h2 className="mt-1.5 font-display text-lg font-bold text-ink">
+                    Préparez votre candidature
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-muted">
+                    Comparez votre CV aux mots-clés de l’offre, cochez vos pièces et adaptez un modèle de
+                    lettre de motivation.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPrepOpen((v) => !v)}
+                  className="btn-secondary shrink-0 !py-2 text-sm"
+                >
+                  {prepOpen ? 'Masquer la préparation' : 'Ouvrir la préparation'}
+                </button>
+              </div>
+              {prepOpen && (
+                <div className="mt-5">
+                  <PreparationPanel jobId={job.id} />
+                </div>
+              )}
             </div>
 
             <div className="mt-8 border-t border-line pt-6">

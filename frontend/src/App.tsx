@@ -11,6 +11,7 @@ import { Profile } from './pages/Profile'
 import { Applications } from './pages/Applications'
 import { Alerts } from './pages/Alerts'
 import { Unsubscribe } from './pages/Unsubscribe'
+import { Preparation } from './pages/Preparation'
 import { NotFound } from './pages/NotFound'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminOverview } from './pages/admin/Overview'
@@ -38,6 +39,7 @@ export function App() {
             <Route path="/profil" element={<Profile />} />
             <Route path="/mon-espace/candidatures" element={<Applications />} />
             <Route path="/mon-espace/alertes" element={<Alerts />} />
+            <Route path="/mon-espace/preparation" element={<Preparation />} />
             <Route path="/desinscription-alertes/:token" element={<Unsubscribe />} />
             <Route path="*" element={<NotFound />} />
           </Route>

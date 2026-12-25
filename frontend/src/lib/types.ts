@@ -111,6 +111,37 @@ export type MailSettings = {
   providers?: string[]
 }
 
+export type PreparationChecklistItem = {
+  key: string
+  label: string
+  hint: string
+}
+
+export type PreparationDiagnostic = {
+  keywords_count: number
+  matched: string[]
+  missing: string[]
+  matched_count: number
+  missing_count: number
+  cv_keywords_count: number
+}
+
+export type PreparationResponse = {
+  has_cv: boolean
+  diagnostic: PreparationDiagnostic
+  checklist: PreparationChecklistItem[]
+  letter: string
+  job: {
+    id: number
+    title: string
+    company: string | null
+    location: string | null
+    job_type: string
+    source_url: string
+    source?: { id: number; name: string } | null
+  }
+}
+
 export type Pagination<T> = {
   data: T[]
   current_page: number
