@@ -1,3 +1,5 @@
+export type VerificationStatus = 'unverified' | 'verified' | 'suspect'
+
 export type JobListing = {
   id: number
   title: string
@@ -10,7 +12,28 @@ export type JobListing = {
   published_at: string | null
   deadline_at: string | null
   status?: string
+  verification_status?: VerificationStatus
+  verified_at?: string | null
+  last_seen_at?: string | null
+  reports_count?: number
   source?: { id: number; name: string }
+}
+
+export type JobReportStatus = 'pending' | 'confirmed' | 'dismissed'
+
+export type JobReport = {
+  id: number
+  job_listing_id: number
+  user_id: number | null
+  reason: string
+  details: string | null
+  status: JobReportStatus
+  admin_note: string | null
+  reviewed_at: string | null
+  created_at: string
+  job?: (JobListing & { source?: { id: number; name: string } }) | null
+  user?: { id: number; name: string; email?: string } | null
+  reviewer?: { id: number; name: string } | null
 }
 
 export type Pagination<T> = {
@@ -127,10 +150,13 @@ export type Source = {
 export type AdminStats = {
   users_count: number
   active_jobs_count: number
+  verified_jobs_count?: number
   sources_count: number
   articles_count: number
   published_articles_count: number
   categories_count: number
+  pending_reports_count?: number
   sources: Source[]
   logs: ScrapeLog[]
+  reports?: JobReport[]
 }

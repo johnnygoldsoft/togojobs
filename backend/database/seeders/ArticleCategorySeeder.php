@@ -16,6 +16,7 @@ class ArticleCategorySeeder extends Seeder
             ['name' => 'Marché du travail', 'description' => 'Comprendre les secteurs et tendances au Togo.'],
             ['name' => 'Stages', 'description' => 'Décrocher un stage et valoriser votre expérience.'],
             ['name' => 'Carrière', 'description' => 'Évoluer, négocier et développer ses compétences.'],
+            ['name' => 'Sécurité', 'description' => 'Repérer les arnaques et candidater en toute confiance.'],
         ];
 
         foreach ($categories as $index => $category) {

@@ -68,6 +68,9 @@ class JobController extends Controller
     public function show(JobListing $job): JsonResponse
     {
         $job->load('source:id,name');
+        $job->loadCount([
+            'reports as reports_count' => fn ($q) => $q->whereIn('status', ['pending', 'confirmed']),
+        ]);
 
         return response()->json($job);
     }

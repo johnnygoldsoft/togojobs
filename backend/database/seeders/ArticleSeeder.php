@@ -50,6 +50,15 @@ class ArticleSeeder extends Seeder
                 'meta_title' => 'Négocier son salaire : méthode et conseils',
                 'meta_description' => 'Préparer et mener une négociation salariale professionnelle.',
             ],
+            [
+                'title' => 'Repérer une fausse offre d’emploi : les signaux d’alerte au Togo',
+                'slug' => 'reperer-une-fausse-offre-emploi-togo',
+                'category' => 'Sécurité',
+                'excerpt' => 'Frais de dossier, recruteur pressé, adresse floue : voici les signes qui doivent vous faire douter avant de postuler.',
+                'content' => "## Aucun employeur sérieux ne vous demande de payer pour postuler\n\nUn recruteur légitime ne demande **jamais de frais de dossier, de formation ou de prétendu matériel** avant l’embauche. Si on vous réclame de l’argent par Mobile Money pour « bloquer votre place », c’est une arnaque.\n\n## Les signaux à surveiller\n\n- Une offre trop belle pour être vraie : salaire très élevé, aucune expérience demandée, recrutement immédiat\n- Un recruteur qui vous contacte uniquement par messagerie personnelle et refuse tout échange professionnel\n- Une adresse d’entreprise introuvable ou un site web créé récemment\n- Une demande de pièces d’identité ou de données bancaires avant tout entretien\n- Un texte copié-collé, sans nom d’entreprise ni description précise du poste\n\n## Que faire si vous avez un doute ?\n\n1. Vérifiez le nom de l’entreprise et l’existence réelle du poste\n2. Ne versez jamais d’argent, sous aucun prétexte\n3. Signalez l’offre depuis sa fiche sur la plateforme : notre équipe la vérifie\n4. Prévenez votre entourage et les autorités compétentes en cas de tentative d’escroquerie\n\n## Comment nous vérifions les offres\n\nLes annonces sont collectées automatiquement depuis plusieurs sources puis examinées par notre équipe lorsqu’un doute est signalé. Une offre marquée comme vérifiée a été contrôlée manuellement ; les autres restent à aborder avec prudence.",
+                'meta_title' => 'Fausse offre d’emploi au Togo : reconnaître les arnaques',
+                'meta_description' => 'Frais de dossier, recruteur pressé, entreprise introuvable : apprenez à repérer une arnaque à l’emploi et à réagir.',
+            ],
         ];
 
         foreach ($articles as $index => $data) {

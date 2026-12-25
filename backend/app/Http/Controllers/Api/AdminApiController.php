@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\JobListing;
+use App\Models\JobReport;
 use App\Models\ScrapeLog;
 use App\Models\Source;
 use App\Models\User;
@@ -14,17 +15,33 @@ use Illuminate\Http\Request;
 
 class AdminApiController extends Controller
 {
+    public static function applyVerification(JobListing $job, string $status, ?int $adminId = null): void
+    {
+        $job->update([
+            'verification_status' => $status,
+            'verified_at' => $status === 'verified' ? now() : null,
+            'verified_by' => $status === 'verified' ? $adminId : null,
+        ]);
+    }
+
     public function stats(): JsonResponse
     {
         return response()->json([
             'users_count' => User::count(),
             'active_jobs_count' => JobListing::where('status', 'active')->count(),
+            'verified_jobs_count' => JobListing::where('verification_status', 'verified')->count(),
             'sources_count' => Source::count(),
             'articles_count' => Article::count(),
             'published_articles_count' => Article::published()->count(),
             'categories_count' => ArticleCategory::count(),
+            'pending_reports_count' => JobReport::where('status', 'pending')->count(),
             'sources' => Source::withCount('jobListings')->orderBy('name')->get(),
             'logs' => ScrapeLog::with('source:id,name')->orderByDesc('executed_at')->limit(15)->get(),
+            'reports' => JobReport::with(['job:id,title,company,verification_status', 'user:id,name'])
+                ->where('status', 'pending')
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get(),
         ]);
     }
 
@@ -74,11 +91,18 @@ class AdminApiController extends Controller
     {
         $query = JobListing::query()
             ->with('source:id,name')
+            ->withCount(['reports as reports_count' => fn ($q) => $q->whereIn('status', ['pending', 'confirmed'])])
             ->orderByDesc('published_at')
             ->orderByDesc('id');
 
         if ($status = trim((string) $request->query('status', ''))) {
             $query->where('status', $status);
+        }
+
+        if ($verification = trim((string) $request->query('verification', ''))) {
+            if (in_array($verification, JobListing::VERIFICATION_STATUSES, true)) {
+                $query->where('verification_status', $verification);
+            }
         }
 
         if ($search = trim((string) $request->query('q', ''))) {
@@ -98,6 +122,17 @@ class AdminApiController extends Controller
         ]);
 
         $job->update(['status' => $validated['status']]);
+
+        return response()->json(['job' => $job->fresh()->load('source:id,name')]);
+    }
+
+    public function updateJobVerification(Request $request, JobListing $job): JsonResponse
+    {
+        $validated = $request->validate([
+            'verification_status' => ['required', 'in:'.implode(',', JobListing::VERIFICATION_STATUSES)],
+        ]);
+
+        self::applyVerification($job, $validated['verification_status'], $request->user()?->id);
 
         return response()->json(['job' => $job->fresh()->load('source:id,name')]);
     }

@@ -20,6 +20,7 @@ export function AdminOverview() {
   const kpis = [
     { label: 'Utilisateurs', value: stats.users_count, to: null },
     { label: 'Offres actives', value: stats.active_jobs_count, to: '/admin/offres' },
+    { label: 'Signalements en attente', value: stats.pending_reports_count ?? 0, to: '/admin/signalements' },
     { label: 'Sources', value: stats.sources_count, to: '/admin/sources' },
     { label: 'Articles publiés', value: stats.published_articles_count, to: '/admin/articles' },
     { label: 'Catégories', value: stats.categories_count, to: '/admin/categories' },
@@ -46,7 +47,7 @@ export function AdminOverview() {
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-6">
         {kpis.map((kpi) => {
           const content = (
             <>

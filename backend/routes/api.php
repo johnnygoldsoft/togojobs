@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminApiController;
+use App\Http\Controllers\Api\AdminReportController;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ArticleCategoryController;
 use App\Http\Controllers\Api\ArticleController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CvMatchController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Middleware\EnsureIsAdmin;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/jobs', [JobController::class, 'index']);
 Route::get('/jobs/{job}', [JobController::class, 'show']);
+Route::post('/jobs/{job}/report', [ReportController::class, 'store'])->middleware('throttle:10,1');
 Route::post('/cv/match', CvMatchController::class)->middleware('throttle:6,1');
 
 Route::get('/articles', [ArticleController::class, 'index']);
@@ -53,8 +56,12 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureIsAdmin::class])->grou
     Route::delete('/sources/{source}', [AdminApiController::class, 'deleteSource']);
     Route::post('/sources/{source}/scrape', [AdminApiController::class, 'scrapeSource']);
 
+    Route::get('/reports', [AdminReportController::class, 'index']);
+    Route::patch('/reports/{report}', [AdminReportController::class, 'update']);
+
     Route::get('/jobs', [AdminApiController::class, 'jobs']);
     Route::patch('/jobs/{job}/status', [AdminApiController::class, 'updateJobStatus']);
+    Route::patch('/jobs/{job}/verification', [AdminApiController::class, 'updateJobVerification']);
     Route::delete('/jobs/{job}', [AdminApiController::class, 'deleteJob']);
 
     Route::get('/articles', [ArticleController::class, 'adminIndex']);

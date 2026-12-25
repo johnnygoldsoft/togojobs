@@ -6,6 +6,23 @@ import { api, trackEvent } from '../lib/api'
 import { applyPublicSettings } from '../lib/seo'
 import type { PublicSettings } from '../lib/types'
 
+export function Brand({ name, className = '' }: { name: string; className?: string }) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const last = parts.length > 1 ? parts[parts.length - 1] : ''
+  const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0] || name
+  return (
+    <span className={className}>
+      {first}
+      {last && (
+        <>
+          {' '}
+          <span className="text-accent">{last}</span>
+        </>
+      )}
+    </span>
+  )
+}
+
 export function Layout() {
   const { user, loading } = useAuth()
   const location = useLocation()
@@ -30,7 +47,7 @@ export function Layout() {
     })
   }, [location.pathname, location.search])
 
-  const siteName = settings.site_name || 'TogoJobs'
+  const siteName = settings.site_name || 'Kekeli Emploi'
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `border-b-2 pb-0.5 text-sm font-medium transition ${
       isActive ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
@@ -41,7 +58,7 @@ export function Layout() {
       <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur">
         <div className="container-page flex h-16 items-center justify-between gap-6">
           <Link to="/" className="font-display text-lg font-extrabold tracking-tight text-ink">
-            Togo<span className="text-accent">Jobs</span>
+            <Brand name={siteName} />
           </Link>
 
           <nav className="hidden items-center gap-7 md:flex">
@@ -132,11 +149,11 @@ export function Layout() {
         <div className="container-page grid grid-cols-1 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Link to="/" className="font-display text-lg font-extrabold tracking-tight text-ink">
-              Togo<span className="text-accent">Jobs</span>
+              <Brand name={siteName} />
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-6 text-muted">
               {settings.site_tagline ||
-                'Offres d’emploi et de stages au Togo, collectées automatiquement et catégorisées pour vous faire gagner du temps.'}
+                'Trouvez l’offre, suivez chaque candidature et préparez votre entretien au Togo.'}
             </p>
           </div>
           <div>

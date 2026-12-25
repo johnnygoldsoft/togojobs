@@ -44,6 +44,11 @@ export function JobCard({ job }: { job: JobListing }) {
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-xs text-muted">
         <span>
+          {job.verification_status === 'verified'
+            ? 'Vérifiée · '
+            : job.verification_status === 'suspect'
+              ? 'Signalée · '
+              : ''}
           {job.deadline_at
             ? remaining !== null && remaining >= 0
               ? `Expire le ${formatDateShort(job.deadline_at)}`

@@ -22,7 +22,7 @@ class AdminUserSeeder extends Seeder
         User::updateOrCreate(
             ['email' => $email],
             [
-                'name' => 'Créateur TogoJobs',
+                'name' => 'Administrateur Kekeli Emploi',
                 'password' => Hash::make($password),
                 'role' => 'admin',
             ]

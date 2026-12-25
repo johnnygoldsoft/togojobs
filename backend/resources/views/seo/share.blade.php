@@ -7,7 +7,7 @@
     <meta name="description" content="{{ $description }}">
     <link rel="canonical" href="{{ $canonical }}">
     <meta property="og:type" content="{{ $type }}">
-    <meta property="og:site_name" content="TogoJobs">
+    <meta property="og:site_name" content="{{ $siteName ?? 'Kekeli Emploi' }}">
     <meta property="og:title" content="{{ $title }}">
     <meta property="og:description" content="{{ $description }}">
     <meta property="og:url" content="{{ $url }}">

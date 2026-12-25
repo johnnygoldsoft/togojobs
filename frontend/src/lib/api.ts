@@ -78,8 +78,23 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   return data as T
 }
 
+export type AnalyticsEventType =
+  | 'page_view'
+  | 'job_view'
+  | 'job_click'
+  | 'job_search'
+  | 'article_view'
+  | 'article_share'
+  | 'report_submitted'
+  | 'application_created'
+  | 'application_status_changed'
+  | 'saved_search_created'
+  | 'alert_email_sent'
+  | 'preparation_viewed'
+  | 'observatory_view'
+
 export function trackEvent(
-  eventType: 'page_view' | 'job_view' | 'job_click' | 'job_search' | 'article_share',
+  eventType: AnalyticsEventType,
   payload: {
     path?: string
     subject_type?: 'job' | 'article' | 'page'

@@ -1,3 +1,9 @@
+let siteName = 'Kekeli Emploi'
+
+export function getSiteName(): string {
+  return siteName
+}
+
 type SeoInput = {
   title: string
   description?: string | null
@@ -33,7 +39,7 @@ export function applySeo({ title, description, url, image, type = 'website', jso
   }
   if (url) {
     upsertMeta('meta[property="og:url"]', { property: 'og:url', content: url })
-    upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name', content: 'TogoJobs' })
+    upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name', content: siteName })
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (!canonical) {
       canonical = document.createElement('link')
@@ -64,7 +70,7 @@ export function applySeo({ title, description, url, image, type = 'website', jso
 }
 
 export function applyPublicSettings(settings: Record<string, string | null>) {
-  const siteName = settings.site_name || 'TogoJobs'
+  siteName = (settings.site_name || '').trim() || 'Kekeli Emploi'
   document.title = settings.meta_title || `${siteName} — Emplois et stages au Togo`
   if (settings.meta_description) {
     upsertMeta('meta[name="description"]', {

@@ -5,6 +5,7 @@ const links = [
   { to: '/admin', label: 'Vue d’ensemble', end: true },
   { to: '/admin/sources', label: 'Sources & scraping' },
   { to: '/admin/offres', label: 'Offres' },
+  { to: '/admin/signalements', label: 'Signalements' },
   { to: '/admin/articles', label: 'Articles' },
   { to: '/admin/categories', label: 'Catégories' },
   { to: '/admin/analytics', label: 'Statistiques' },
@@ -26,7 +27,7 @@ export function AdminLayout() {
       <div className="container-page py-20 text-center">
         <h1 className="font-display text-2xl font-bold text-ink">Accès réservé</h1>
         <p className="mt-2 text-sm text-muted">
-          Cet espace est réservé aux administrateurs de TogoJobs.
+          Cet espace est réservé aux administrateurs.
         </p>
         <Link to="/" className="btn-primary mt-5">
           Retour à l’accueil
@@ -48,7 +49,7 @@ export function AdminLayout() {
             Administration
           </p>
           <p className="mt-1 font-display text-lg font-extrabold text-ink">
-            Togo<span className="text-accent">Jobs</span>
+            Kekeli <span className="text-accent">Emploi</span>
           </p>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible">

@@ -13,6 +13,7 @@ import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminOverview } from './pages/admin/Overview'
 import { AdminSources } from './pages/admin/Sources'
 import { AdminJobs } from './pages/admin/AdminJobs'
+import { AdminReports } from './pages/admin/AdminReports'
 import { AdminArticles } from './pages/admin/AdminArticles'
 import { AdminCategories } from './pages/admin/AdminCategories'
 import { AdminAnalytics } from './pages/admin/AdminAnalytics'
@@ -38,6 +39,7 @@ export function App() {
             <Route index element={<AdminOverview />} />
             <Route path="sources" element={<AdminSources />} />
             <Route path="offres" element={<AdminJobs />} />
+            <Route path="signalements" element={<AdminReports />} />
             <Route path="articles" element={<AdminArticles />} />
             <Route path="categories" element={<AdminCategories />} />
             <Route path="analytics" element={<AdminAnalytics />} />

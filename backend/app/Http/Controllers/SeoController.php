@@ -14,6 +14,11 @@ class SeoController extends Controller
         return rtrim((string) (config('app.frontend_url') ?: config('app.url')), '/');
     }
 
+    private function siteName(): string
+    {
+        return trim((string) SiteSetting::query()->where('key', 'site_name')->value('value')) ?: 'Kekeli Emploi';
+    }
+
     public function sitemap(): Response
     {
         $base = $this->frontendBase();
@@ -72,11 +77,21 @@ class SeoController extends Controller
     public function shareJob(JobListing $job): Response
     {
         $base = $this->frontendBase();
-        $title = $job->title.($job->company ? ' — '.$job->company : '').' | TogoJobs';
+        $siteName = $this->siteName();
+        $title = $job->title.($job->company ? ' — '.$job->company : '').' | '.$siteName;
         $description = $job->summary ?: 'Offre d\'emploi ou de stage au Togo.';
+        $verificationNote = match ($job->verification_status) {
+            'verified' => 'Annonce vérifiée par l’équipe.',
+            'suspect' => 'Annonce signalée : prudence.',
+            default => '',
+        };
+        if ($verificationNote !== '') {
+            $description = $verificationNote.' '.$description;
+        }
         $url = $base.'/offres/'.$job->id;
 
         return response()->view('seo.share', [
+            'siteName' => $siteName,
             'title' => $title,
             'description' => $description,
             'url' => $url,
@@ -91,10 +106,12 @@ class SeoController extends Controller
     {
         $article = Article::query()->published()->with('author')->where('slug', $slug)->firstOrFail();
         $base = $this->frontendBase();
+        $siteName = $this->siteName();
         $url = $base.'/conseils/'.$article->slug;
 
         return response()->view('seo.share', [
-            'title' => ($article->meta_title ?: $article->title).' | TogoJobs',
+            'siteName' => $siteName,
+            'title' => ($article->meta_title ?: $article->title).' | '.$siteName,
             'description' => $article->meta_description ?: ($article->excerpt ?: 'Conseils carrière et emploi au Togo.'),
             'url' => $url,
             'canonical' => $url,

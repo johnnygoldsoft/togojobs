@@ -11,6 +11,7 @@ export function AdminJobs() {
   const [q, setQ] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [status, setStatus] = useState('')
+  const [verification, setVerification] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -19,6 +20,7 @@ export function AdminJobs() {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (status) params.set('status', status)
+    if (verification) params.set('verification', verification)
     params.set('page', String(page))
 
     api<{ jobs: PaginationType<JobListing> }>(`/api/admin/jobs?${params.toString()}`)
@@ -31,7 +33,20 @@ export function AdminJobs() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [page, q, status])
+  useEffect(load, [page, q, status, verification])
+
+  const updateVerification = async (job: JobListing, nextStatus: 'unverified' | 'verified' | 'suspect') => {
+    setError(null)
+    try {
+      await api(`/api/admin/jobs/${job.id}/verification`, {
+        method: 'PATCH',
+        body: { verification_status: nextStatus },
+      })
+      load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur lors de la mise à jour.')
+    }
+  }
 
   const updateStatus = async (job: JobListing, nextStatus: 'active' | 'expired') => {
     setError(null)
@@ -91,6 +106,20 @@ export function AdminJobs() {
           <option value="active">Active</option>
           <option value="expired">Expirée</option>
         </select>
+        <select
+          value={verification}
+          onChange={(e) => {
+            setVerification(e.target.value)
+            setPage(1)
+          }}
+          className="input sm:w-48"
+          aria-label="Statut de vérification"
+        >
+          <option value="">Toutes vérifications</option>
+          <option value="verified">Vérifiées</option>
+          <option value="unverified">Non vérifiées</option>
+          <option value="suspect">Suspectes</option>
+        </select>
         <button type="submit" className="btn-primary">
           Rechercher
         </button>
@@ -108,6 +137,7 @@ export function AdminJobs() {
                 <th className="px-3 py-3 font-semibold">Source</th>
                 <th className="px-3 py-3 font-semibold">Publiée le</th>
                 <th className="px-3 py-3 font-semibold">Statut</th>
+                <th className="px-3 py-3 font-semibold">Vérification</th>
                 <th className="px-5 py-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
@@ -118,6 +148,7 @@ export function AdminJobs() {
                     <p className="font-semibold text-ink">{job.title}</p>
                     <p className="mt-0.5 text-xs text-muted">
                       {job.company || 'Entreprise confidentielle'} · {job.location || 'Togo'}
+                      {(job.reports_count ?? 0) > 0 ? ` · ${job.reports_count} signalement${(job.reports_count ?? 0) > 1 ? 's' : ''}` : ''}
                     </p>
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-ink-soft">{job.job_type}</td>
@@ -127,6 +158,52 @@ export function AdminJobs() {
                   </td>
                   <td className={`px-3 py-3 text-xs font-semibold ${job.status === 'active' ? 'text-success' : 'text-muted'}`}>
                     {job.status === 'active' ? 'Active' : 'Expirée'}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3">
+                    <p
+                      className={`text-xs font-semibold ${
+                        job.verification_status === 'verified'
+                          ? 'text-accent'
+                          : job.verification_status === 'suspect'
+                            ? 'text-danger'
+                            : 'text-muted'
+                      }`}
+                    >
+                      {(job.verification_status ?? 'unverified') === 'verified'
+                        ? 'Vérifiée'
+                        : job.verification_status === 'suspect'
+                          ? 'Suspecte'
+                          : 'Non vérifiée'}
+                    </p>
+                    <div className="mt-1 flex gap-2 text-[11px] font-medium">
+                      {job.verification_status !== 'verified' && (
+                        <button
+                          type="button"
+                          onClick={() => void updateVerification(job, 'verified')}
+                          className="text-accent hover:underline"
+                        >
+                          Vérifier
+                        </button>
+                      )}
+                      {job.verification_status === 'verified' && (
+                        <button
+                          type="button"
+                          onClick={() => void updateVerification(job, 'unverified')}
+                          className="text-muted hover:underline"
+                        >
+                          Retirer
+                        </button>
+                      )}
+                      {job.verification_status !== 'suspect' && (
+                        <button
+                          type="button"
+                          onClick={() => void updateVerification(job, 'suspect')}
+                          className="text-danger hover:underline"
+                        >
+                          Suspecte
+                        </button>
+                      )}
+                    </div>
                   </td>
                   <td className="whitespace-nowrap px-5 py-3 text-right">
                     <div className="inline-flex gap-2">
@@ -150,14 +227,14 @@ export function AdminJobs() {
               ))}
               {loading && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-sm text-muted">
+                  <td colSpan={7} className="px-5 py-8 text-center text-sm text-muted">
                     Chargement…
                   </td>
                 </tr>
               )}
               {!loading && jobs.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-sm text-muted">
+                  <td colSpan={7} className="px-5 py-8 text-center text-sm text-muted">
                     Aucune offre trouvée.
                   </td>
                 </tr>
