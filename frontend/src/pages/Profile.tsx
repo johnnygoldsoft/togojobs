@@ -19,6 +19,7 @@ export function Profile() {
   const [cvError, setCvError] = useState<string | null>(null)
 
   const [appSummary, setAppSummary] = useState<ApplicationSummary | null>(null)
+  const [alertCount, setAlertCount] = useState<number | null>(null)
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -36,6 +37,9 @@ export function Profile() {
     api<{ summary: ApplicationSummary }>('/api/applications')
       .then((res) => setAppSummary(res.summary))
       .catch(() => setAppSummary(null))
+    api<{ searches: { is_active: boolean }[] }>('/api/saved-searches')
+      .then((res) => setAlertCount((res.searches ?? []).filter((s) => s.is_active).length))
+      .catch(() => setAlertCount(null))
   }, [user])
 
   useEffect(() => {
@@ -177,9 +181,14 @@ export function Profile() {
               : 'Chargement de votre suivi…'}
           </p>
         </div>
-        <Link to="/mon-espace/candidatures" className="btn-primary shrink-0">
-          Ouvrir mon suivi
-        </Link>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Link to="/mon-espace/candidatures" className="btn-primary">
+            Ouvrir mon suivi
+          </Link>
+          <Link to="/mon-espace/alertes" className="btn-secondary">
+            Mes alertes{alertCount !== null ? ` (${alertCount})` : ''}
+          </Link>
+        </div>
       </section>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">

@@ -10,19 +10,22 @@ class TelegramNotifier
 {
     public function notifyNewJob(JobListing $job): void
     {
-        $token = env('TELEGRAM_BOT_TOKEN');
-        $chatId = env('TELEGRAM_CHAT_ID');
+        $token = (string) config('services.telegram.bot_token');
+        $chatId = (string) config('services.telegram.chat_id');
 
-        if (empty($token) || empty($chatId)) {
+        if ($token === '' || $chatId === '') {
             return;
         }
+
+        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: config('app.url')), '/');
+        $jobUrl = $frontendUrl.'/offres/'.$job->id;
 
         $text = implode("\n", array_filter([
             "🆕 <b>{$job->title}</b>",
             "📌 Type : {$job->job_type}",
             $job->company ? "🏢 Entreprise : {$job->company}" : null,
             $job->location ? "📍 Lieu : {$job->location}" : null,
-            "🔗 " . route('jobs.show', $job),
+            "🔗 {$jobUrl}",
         ]));
 
         try {
@@ -32,7 +35,7 @@ class TelegramNotifier
                 'parse_mode' => 'HTML',
             ]);
         } catch (\Throwable $e) {
-            Log::warning('Telegram notification failed: ' . $e->getMessage());
+            Log::warning('Telegram notification failed: '.$e->getMessage());
         }
     }
 }

@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Bookmark, Search } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Bell, Bookmark, Search } from 'lucide-react'
 import { JobCard } from '../components/JobCard'
 import { Pagination } from '../components/Pagination'
 import { useAuth } from '../context/AuthContext'
 import { api, trackEvent } from '../lib/api'
-import { applySeo } from '../lib/seo'
-import type { JobsResponse } from '../lib/types'
+import { applySeo, getSiteName } from '../lib/seo'
+import type { JobsResponse, SavedSearch } from '../lib/types'
 
 export function Jobs() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { favorites, cvScores, clearCvScores } = useAuth()
+  const { favorites, cvScores, clearCvScores, user } = useAuth()
 
   const q = searchParams.get('q') ?? ''
   const jobType = searchParams.get('job_type') ?? ''
@@ -25,13 +25,20 @@ export function Jobs() {
   const [error, setError] = useState<string | null>(null)
   const [onlyFavorites, setOnlyFavorites] = useState(false)
 
+  const [alertOpen, setAlertOpen] = useState(false)
+  const [alertLabel, setAlertLabel] = useState('')
+  const [alertFrequency, setAlertFrequency] = useState<'daily' | 'weekly'>('daily')
+  const [alertSaving, setAlertSaving] = useState(false)
+  const [alertMsg, setAlertMsg] = useState<string | null>(null)
+  const [alertError, setAlertError] = useState<string | null>(null)
+
   useEffect(() => {
     setQInput(q)
   }, [q])
 
   useEffect(() => {
     applySeo({
-      title: 'Offres d’emploi et stages au Togo — TogoJobs',
+      title: `Offres d’emploi et stages au Togo — ${getSiteName()}`,
       description:
         'Parcourez les offres d’emploi et de stages au Togo : filtrez par contrat, ville et domaine.',
       url: window.location.href,
@@ -95,6 +102,38 @@ export function Jobs() {
 
   const categories = data?.categories ?? []
   const locations = data?.locations ?? []
+  const hasCriteria = Boolean(q || jobType || location || category)
+
+  const createAlert = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!hasCriteria) return
+    setAlertSaving(true)
+    setAlertMsg(null)
+    setAlertError(null)
+    try {
+      const res = await api<{ saved_search: SavedSearch; already_exists: boolean; message: string }>(
+        '/api/saved-searches',
+        {
+          method: 'POST',
+          body: {
+            label: alertLabel.trim() || null,
+            q: q || null,
+            job_type: jobType || null,
+            location: location || null,
+            category: category || null,
+            frequency: alertFrequency,
+          },
+        }
+      )
+      setAlertMsg(res.message)
+      setAlertOpen(false)
+      setAlertLabel('')
+    } catch (err) {
+      setAlertError(err instanceof Error ? err.message : 'Impossible de créer l’alerte.')
+    } finally {
+      setAlertSaving(false)
+    }
+  }
 
   return (
     <div className="container-page py-10 sm:py-14">
@@ -161,6 +200,97 @@ export function Jobs() {
           Filtrer
         </button>
       </form>
+
+      <div className="mt-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+        <p className="text-sm text-muted">
+          Une recherche que vous refaites souvent ? Recevez les nouvelles offres par e-mail.
+        </p>
+        {user ? (
+          <button
+            type="button"
+            onClick={() => {
+              setAlertOpen((v) => !v)
+              setAlertMsg(null)
+              setAlertError(null)
+            }}
+            className="btn-secondary !py-2 text-sm"
+          >
+            <Bell className="h-4 w-4" />
+            {alertOpen ? 'Fermer' : 'Créer une alerte pour cette recherche'}
+          </button>
+        ) : (
+          <Link to="/connexion" className="text-sm font-semibold text-accent hover:underline">
+            Se connecter pour créer une alerte
+          </Link>
+        )}
+      </div>
+
+      {alertMsg && (
+        <p className="mt-4 rounded-lg bg-accent-soft p-3 text-sm text-accent">
+          {alertMsg}{' '}
+          <Link to="/mon-espace/alertes" className="font-semibold underline">
+            Gérer mes alertes
+          </Link>
+        </p>
+      )}
+      {alertError && <p className="mt-4 rounded-lg bg-danger/5 p-3 text-sm text-danger">{alertError}</p>}
+
+      {alertOpen && user && (
+        <form onSubmit={createAlert} className="card mt-4 space-y-4 p-5">
+          <div>
+            <h2 className="font-display text-lg font-bold text-ink">Votre alerte e-mail</h2>
+            <p className="mt-1 text-sm text-muted">
+              Critères actuels :{' '}
+              <span className="font-medium text-ink-soft">
+                {[q && `« ${q} »`, jobType, location, category].filter(Boolean).join(' · ') ||
+                  'aucun critère sélectionné'}
+              </span>
+            </p>
+          </div>
+          {!hasCriteria && (
+            <p className="rounded-lg bg-paper p-3 text-sm text-muted">
+              Saisissez un mot-clé ou choisissez un contrat, une ville ou un domaine pour créer une alerte.
+            </p>
+          )}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="alert-label" className="label">
+                Nom de l’alerte (optionnel)
+              </label>
+              <input
+                id="alert-label"
+                type="text"
+                value={alertLabel}
+                onChange={(e) => setAlertLabel(e.target.value)}
+                className="input"
+                placeholder="Ex. : Développeur Laravel Lomé"
+              />
+            </div>
+            <div>
+              <label htmlFor="alert-frequency" className="label">
+                Fréquence
+              </label>
+              <select
+                id="alert-frequency"
+                value={alertFrequency}
+                onChange={(e) => setAlertFrequency(e.target.value as 'daily' | 'weekly')}
+                className="input"
+              >
+                <option value="daily">Quotidienne</option>
+                <option value="weekly">Hebdomadaire</option>
+              </select>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={alertSaving || !hasCriteria} className="btn-primary">
+              {alertSaving ? 'Création…' : 'Activer l’alerte'}
+            </button>
+            <Link to="/mon-espace/alertes" className="text-sm font-medium text-muted hover:text-ink">
+              Voir mes alertes
+            </Link>
+          </div>
+        </form>
+      )}
 
       {/* Category navigation */}
       <div className="mt-6 flex flex-col gap-3 border-b border-line sm:flex-row sm:items-center sm:justify-between">

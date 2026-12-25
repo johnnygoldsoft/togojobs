@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,5 +53,23 @@ class JobListing extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(JobReport::class);
+    }
+
+    public function scopeMatching(Builder $query, SavedSearch $search): Builder
+    {
+        return $query
+            ->where('status', 'active')
+            ->when(
+                filled($search->q),
+                fn (Builder $q) => $q->where(function (Builder $inner) use ($search) {
+                    $term = '%'.$search->q.'%';
+                    $inner->where('title', 'like', $term)
+                        ->orWhere('company', 'like', $term)
+                        ->orWhere('summary', 'like', $term);
+                })
+            )
+            ->when(filled($search->job_type), fn (Builder $q) => $q->where('job_type', $search->job_type))
+            ->when(filled($search->location), fn (Builder $q) => $q->where('location', $search->location))
+            ->when(filled($search->category), fn (Builder $q) => $q->where('category', $search->category));
     }
 }

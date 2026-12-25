@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('jobs:scrape')->everyFourHours();
 Schedule::command('jobs:expire')->daily();
+Schedule::command('alerts:send')->hourly();

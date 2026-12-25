@@ -4,24 +4,24 @@ import { api } from '../../lib/api'
 type SettingsForm = Record<string, string>
 
 const fields: { key: string; label: string; type?: 'text' | 'textarea' | 'url' | 'email'; placeholder?: string; hint?: string }[] = [
-  { key: 'site_name', label: 'Nom du site', placeholder: 'TogoJobs' },
-  { key: 'site_tagline', label: 'Slogan', placeholder: 'Offres d’emploi et de stages au Togo' },
+  { key: 'site_name', label: 'Nom du site', placeholder: 'Kekeli Emploi' },
+  { key: 'site_tagline', label: 'Slogan', placeholder: 'Trouvez l’offre, suivez chaque candidature et préparez votre entretien au Togo.' },
   {
     key: 'meta_title',
     label: 'Meta title global',
-    placeholder: 'TogoJobs — Emplois et stages au Togo',
+    placeholder: 'Kekeli Emploi — Offres d’emploi et de stages au Togo',
     hint: 'Titre par défaut de la page d’accueil.',
   },
   {
     key: 'meta_description',
     label: 'Meta description globale',
     type: 'textarea',
-    placeholder: 'Trouvez votre prochain emploi ou stage au Togo…',
+    placeholder: 'Offres d’emploi et de stages au Togo, collectées automatiquement. Suivez vos candidatures et recevez des alertes.',
   },
   { key: 'og_image', label: 'Image de partage par défaut (URL)', type: 'url', placeholder: 'https://…' },
-  { key: 'twitter_handle', label: 'Compte X / Twitter', placeholder: '@togojobs' },
+  { key: 'twitter_handle', label: 'Compte X / Twitter', placeholder: '@kekeliemploi' },
   { key: 'google_site_verification', label: 'Code de vérification Google Search Console', placeholder: 'abc123…' },
-  { key: 'contact_email', label: 'E-mail de contact', type: 'email', placeholder: 'contact@togojobs.tg' },
+  { key: 'contact_email', label: 'E-mail de contact', type: 'email', placeholder: 'contact@kekeliemploi.tg' },
   { key: 'social_facebook', label: 'Page Facebook (URL)', type: 'url', placeholder: 'https://facebook.com/…' },
   { key: 'social_linkedin', label: 'Page LinkedIn (URL)', type: 'url', placeholder: 'https://linkedin.com/…' },
   { key: 'social_whatsapp', label: 'Lien WhatsApp', placeholder: 'https://wa.me/228…' },

@@ -80,6 +80,37 @@ export type ApplicationSummary = {
   upcoming_count: number
 }
 
+export type SavedSearchFrequency = 'daily' | 'weekly'
+
+export type SavedSearch = {
+  id: number
+  label: string
+  q: string | null
+  job_type: string | null
+  location: string | null
+  category: string | null
+  frequency: SavedSearchFrequency
+  is_active: boolean
+  last_alerted_at: string | null
+  criteria_summary?: string
+  matches_count?: number
+  created_at?: string
+}
+
+export type MailSettings = {
+  provider: 'custom' | 'gmail' | 'brevo' | 'mailgun' | 'log'
+  host: string
+  port: number
+  username: string
+  password: string
+  password_set: boolean
+  encryption: 'tls' | 'ssl' | 'none'
+  from_address: string
+  from_name: string
+  presets?: Record<string, { label: string; host: string; port: number; encryption: 'tls' | 'ssl' | 'none' }>
+  providers?: string[]
+}
+
 export type Pagination<T> = {
   data: T[]
   current_page: number

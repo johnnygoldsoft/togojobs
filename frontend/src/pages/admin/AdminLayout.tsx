@@ -10,6 +10,7 @@ const links = [
   { to: '/admin/categories', label: 'Catégories' },
   { to: '/admin/analytics', label: 'Statistiques' },
   { to: '/admin/seo', label: 'SEO & réglages' },
+  { to: '/admin/email', label: 'E-mail & alertes' },
 ]
 
 export function AdminLayout() {

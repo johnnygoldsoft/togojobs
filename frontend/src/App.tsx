@@ -9,6 +9,8 @@ import { ArticleDetail } from './pages/ArticleDetail'
 import { Login } from './pages/Login'
 import { Profile } from './pages/Profile'
 import { Applications } from './pages/Applications'
+import { Alerts } from './pages/Alerts'
+import { Unsubscribe } from './pages/Unsubscribe'
 import { NotFound } from './pages/NotFound'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminOverview } from './pages/admin/Overview'
@@ -19,6 +21,7 @@ import { AdminArticles } from './pages/admin/AdminArticles'
 import { AdminCategories } from './pages/admin/AdminCategories'
 import { AdminAnalytics } from './pages/admin/AdminAnalytics'
 import { AdminSeoSettings } from './pages/admin/AdminSeoSettings'
+import { AdminEmail } from './pages/admin/AdminEmail'
 
 export function App() {
   return (
@@ -34,6 +37,8 @@ export function App() {
             <Route path="/connexion" element={<Login />} />
             <Route path="/profil" element={<Profile />} />
             <Route path="/mon-espace/candidatures" element={<Applications />} />
+            <Route path="/mon-espace/alertes" element={<Alerts />} />
+            <Route path="/desinscription-alertes/:token" element={<Unsubscribe />} />
             <Route path="*" element={<NotFound />} />
           </Route>
 
@@ -46,6 +51,7 @@ export function App() {
             <Route path="categories" element={<AdminCategories />} />
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="seo" element={<AdminSeoSettings />} />
+            <Route path="email" element={<AdminEmail />} />
           </Route>
         </Routes>
       </BrowserRouter>

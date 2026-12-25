@@ -26,14 +26,34 @@ class SettingController extends Controller
         'social_whatsapp',
     ];
 
+    private const PUBLIC_KEYS = [
+        'site_name',
+        'site_tagline',
+        'meta_title',
+        'meta_description',
+        'og_image',
+        'google_analytics_id',
+        'meta_pixel_id',
+        'twitter_handle',
+        'google_site_verification',
+        'contact_email',
+        'social_facebook',
+        'social_linkedin',
+        'social_whatsapp',
+    ];
+
     public function publicSettings(): JsonResponse
     {
-        return response()->json(['settings' => SiteSetting::getMap()]);
+        $settings = array_intersect_key(SiteSetting::getMap(), array_flip(self::PUBLIC_KEYS));
+
+        return response()->json(['settings' => $settings]);
     }
 
     public function adminIndex(): JsonResponse
     {
-        return response()->json(['settings' => SiteSetting::getMap()]);
+        $settings = array_intersect_key(SiteSetting::getMap(), array_flip(self::ALLOWED_KEYS));
+
+        return response()->json(['settings' => $settings]);
     }
 
     public function adminUpdate(Request $request): JsonResponse
