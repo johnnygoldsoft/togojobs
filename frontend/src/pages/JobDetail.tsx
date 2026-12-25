@@ -122,7 +122,7 @@ export function JobDetail() {
   if (loading) {
     return (
       <div className="container-page py-14">
-        <div className="card h-72 animate-pulse bg-black/[0.02]" />
+        <div className="skeleton h-72" />
       </div>
     )
   }
@@ -153,24 +153,37 @@ export function JobDetail() {
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-8">
-          <div className="card p-6 sm:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-              {job.job_type}
-              {job.category ? ` · ${job.category}` : ''}
-            </p>
-            <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
-              {job.title}
-            </h1>
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
-              <span>{job.company || 'Entreprise confidentielle'}</span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-muted" /> {job.location || 'Togo'}
-              </span>
-              {job.published_at && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-4 w-4 text-muted" /> Publié le {formatDate(job.published_at)}
+          <div className="card relative overflow-hidden p-6 sm:p-8">
+            <span
+              className="absolute inset-x-0 top-0 h-1"
+              style={{ backgroundImage: 'var(--grad-brand)' }}
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-teal/10 blur-3xl"
+              aria-hidden="true"
+            />
+            <div className="relative">
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-accent">
+                  {job.job_type}
                 </span>
-              )}
+                {job.category && <span className="text-xs font-medium text-muted">{job.category}</span>}
+              </p>
+              <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
+                {job.title}
+              </h1>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
+                <span className="font-medium">{job.company || 'Entreprise confidentielle'}</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-4 w-4 text-teal" /> {job.location || 'Togo'}
+                </span>
+                {job.published_at && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4 text-gold" /> Publié le {formatDate(job.published_at)}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Confiance & transparence */}

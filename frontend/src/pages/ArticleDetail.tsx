@@ -72,7 +72,7 @@ export function ArticleDetail() {
   if (loading) {
     return (
       <div className="container-page py-14">
-        <div className="card h-96 animate-pulse bg-black/[0.02]" />
+        <div className="skeleton h-96" />
       </div>
     )
   }
@@ -98,9 +98,19 @@ export function ArticleDetail() {
 
       <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12">
         <article className="lg:col-span-8">
-          <div className="card p-6 sm:p-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-              {article.category_name || article.category}
+          <div className="card relative overflow-hidden p-6 sm:p-10">
+            <span
+              className="absolute inset-x-0 top-0 h-1"
+              style={{ backgroundImage: 'var(--grad-brand)' }}
+              aria-hidden="true"
+            />
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-accent">
+                {article.category_name || article.category}
+              </span>
+              <span className="text-xs text-muted">
+                {readingTime(article.content)} min de lecture
+              </span>
             </p>
             <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
               {article.title}
@@ -112,7 +122,6 @@ export function ArticleDetail() {
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line pb-5 text-sm text-muted">
               {article.author?.name && <span>Par {article.author.name}</span>}
               <span>{formatDate(article.published_at)}</span>
-              <span>{readingTime(article.content)} min de lecture</span>
               <span>{article.views_count} vue{article.views_count > 1 ? 's' : ''}</span>
             </div>
 
@@ -120,7 +129,7 @@ export function ArticleDetail() {
               <img
                 src={article.cover_image}
                 alt={article.title}
-                className="mt-6 aspect-[16/8] w-full rounded-lg object-cover"
+                className="mt-6 aspect-[16/8] w-full rounded-2xl object-cover"
                 loading="lazy"
               />
             )}
@@ -167,17 +176,21 @@ export function ArticleDetail() {
               </div>
             )}
 
-            <div className="rounded-xl bg-ink p-6 text-white">
-              <p className="font-display text-lg font-bold">Prêt à postuler ?</p>
-              <p className="mt-2 text-sm leading-6 text-white/70">
-                Consultez les offres d’emploi et de stages actuellement ouvertes au Togo.
-              </p>
-              <Link
-                to="/offres"
-                className="mt-4 inline-flex items-center justify-center rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-white/90"
-              >
-                Voir les offres
-              </Link>
+            <div className="relative overflow-hidden rounded-2xl bg-night-mesh p-6 text-white">
+              <div
+                className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-gold/25 blur-3xl"
+                aria-hidden="true"
+              />
+              <div className="relative">
+                <p className="eyebrow-light">Passer à l’action</p>
+                <p className="mt-2 font-display text-lg font-bold">Prêt à postuler ?</p>
+                <p className="mt-2 text-sm leading-6 text-white/65">
+                  Consultez les offres d’emploi et de stages actuellement ouvertes au Togo.
+                </p>
+                <Link to="/offres" className="btn-gold mt-4 !py-2 text-sm">
+                  Voir les offres
+                </Link>
+              </div>
             </div>
           </div>
         </aside>

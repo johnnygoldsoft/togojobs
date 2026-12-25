@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Bookmark } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { ArrowUpRight, Bookmark, Building2, MapPin } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { formatDateShort, daysLeft } from '../lib/format'
 import type { JobListing } from '../lib/types'
@@ -8,47 +9,65 @@ export function JobCard({ job }: { job: JobListing }) {
   const { favorites, toggleFavorite } = useAuth()
   const isFavorite = favorites.includes(job.id)
   const remaining = daysLeft(job.deadline_at)
+  const isVerified = job.verification_status === 'verified'
+  const isSuspect = job.verification_status === 'suspect'
 
   return (
-    <article className="card flex flex-col p-5 transition hover:border-line-strong">
-      <div className="mb-2 flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-          {job.job_type}
-          {job.category ? ` · ${job.category}` : ''}
-        </p>
-        <button
+    <article className="card card-hover group relative flex h-full flex-col overflow-hidden p-5">
+      <span
+        className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+        style={{ backgroundImage: 'var(--grad-brand)' }}
+        aria-hidden="true"
+      />
+
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-accent">
+            {job.job_type}
+          </span>
+          {job.category && (
+            <span className="text-xs font-medium text-muted">{job.category}</span>
+          )}
+        </div>
+        <motion.button
+          whileTap={{ scale: 0.82 }}
           type="button"
           onClick={() => toggleFavorite(job.id)}
           aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-          className={`rounded-md p-1.5 transition ${
-            isFavorite ? 'text-accent' : 'text-muted hover:bg-black/[0.04] hover:text-ink'
+          className={`-mr-1 -mt-1 rounded-full p-2 transition ${
+            isFavorite
+              ? 'bg-gold-soft text-gold'
+              : 'text-muted hover:bg-ink/[0.05] hover:text-ink'
           }`}
         >
           <Bookmark className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
-        </button>
+        </motion.button>
       </div>
 
       <h3 className="font-display text-lg font-bold leading-snug tracking-tight text-ink">
-        <Link to={`/offres/${job.id}`} className="hover:text-accent">
+        <Link to={`/offres/${job.id}`} className="transition-colors hover:text-accent">
           {job.title}
         </Link>
       </h3>
 
-      <p className="mt-1 text-sm text-muted">
-        {job.company || 'Entreprise confidentielle'} · {job.location || 'Togo'}
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <Building2 className="h-3.5 w-3.5 text-muted/80" />
+          {job.company || 'Entreprise confidentielle'}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <MapPin className="h-3.5 w-3.5 text-muted/80" />
+          {job.location || 'Togo'}
+        </span>
       </p>
 
       {job.summary && (
-        <p className="mt-3 line-clamp-2 text-sm leading-6 text-ink-soft">{job.summary}</p>
+        <p className="mt-3 line-clamp-2 flex-1 text-sm leading-6 text-ink-soft">{job.summary}</p>
       )}
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-xs text-muted">
         <span>
-          {job.verification_status === 'verified'
-            ? 'Vérifiée · '
-            : job.verification_status === 'suspect'
-              ? 'Signalée · '
-              : ''}
+          {isVerified ? 'Vérifiée · ' : isSuspect ? 'Signalée · ' : ''}
           {job.deadline_at
             ? remaining !== null && remaining >= 0
               ? `Expire le ${formatDateShort(job.deadline_at)}`
@@ -57,8 +76,12 @@ export function JobCard({ job }: { job: JobListing }) {
               ? `Publié le ${formatDateShort(job.published_at)}`
               : 'Offre active'}
         </span>
-        <Link to={`/offres/${job.id}`} className="font-semibold text-accent hover:underline">
+        <Link
+          to={`/offres/${job.id}`}
+          className="inline-flex shrink-0 items-center gap-1 font-semibold text-accent transition hover:text-accent-hover"
+        >
           Voir l’offre
+          <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </Link>
       </div>
     </article>

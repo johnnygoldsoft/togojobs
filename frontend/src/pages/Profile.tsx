@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { Bell, FileText, ListChecks, ShieldCheck } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import {
+  Bell,
+  Bookmark,
+  Briefcase,
+  FileText,
+  ListChecks,
+  LogOut,
+  ShieldCheck,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
-import { applySeo } from '../lib/seo'
+import { applySeo, getSiteName } from '../lib/seo'
 import { ApplicationsContent } from './Applications'
 import { AlertsContent } from './Alerts'
 import { PreparationContent } from './Preparation'
@@ -20,6 +29,7 @@ const TABS: { key: TabKey; label: string; icon: typeof ListChecks }[] = [
 
 export function Profile() {
   const { user, loading, setUser, logout, favorites, cvScores, loadMatches, clearCvScores } = useAuth()
+  const reduceMotion = useReducedMotion()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const tabParam = searchParams.get('tab')
@@ -46,7 +56,7 @@ export function Profile() {
   const [passwordSaving, setPasswordSaving] = useState(false)
 
   useEffect(() => {
-    applySeo({ title: 'Mon espace — Kekeli Emploi' })
+    applySeo({ title: `Mon espace — ${getSiteName()}` })
   }, [])
 
   useEffect(() => {
@@ -167,56 +177,109 @@ export function Profile() {
     alertes: alertCount,
   }
 
+  const initials = user.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+
   return (
-    <div className="container-page py-10 sm:py-14">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Compte</p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">Mon espace</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {user.name} · {user.email} — de la recherche d’offre jusqu’à l’entretien.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link to="/offres" className="btn-secondary">
-            Voir les offres ({favorites.length} favori{favorites.length > 1 ? 's' : ''})
-          </Link>
-          <button type="button" onClick={() => void logout()} className="btn-secondary">
-            Se déconnecter
-          </button>
-        </div>
-      </div>
+    <div>
+      <section className="relative overflow-hidden border-b border-line bg-hero-mesh">
+        <div className="pointer-events-none absolute inset-0 bg-grid-ink opacity-60" aria-hidden="true" />
+        <div className="container-page relative py-10 sm:py-12">
+          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-4">
+              <span
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-extrabold text-white shadow-[var(--shadow-glow)]"
+                style={{ backgroundImage: 'var(--grad-brand)' }}
+                aria-hidden="true"
+              >
+                {initials}
+              </span>
+              <div>
+                <p className="eyebrow">Compte</p>
+                <h1 className="mt-1.5 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+                  Mon{' '}
+                  <span className="font-serif text-[1.08em] font-normal italic text-gradient">espace</span>
+                </h1>
+                <p className="mt-1.5 text-sm leading-6 text-muted">
+                  {user.name} · {user.email} — de la recherche d’offre jusqu’à l’entretien.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 sm:shrink-0">
+              <Link to="/offres" className="btn-secondary !py-2 text-sm">
+                <Briefcase className="h-4 w-4" />
+                Voir les offres
+              </Link>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="btn-ghost !py-2 text-sm"
+              >
+                <LogOut className="h-4 w-4" />
+                Se déconnecter
+              </button>
+            </div>
+          </div>
 
-      <div
-        className="mt-8 flex gap-x-6 gap-y-1 overflow-x-auto border-b border-line"
-        role="tablist"
-        aria-label="Sections de mon espace"
-      >
-        {TABS.map((item) => {
-          const active = tab === item.key
-          const badge = badges[item.key]
-          return (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(item.key)}
-              className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-sm font-medium transition ${
-                active ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-              {badge !== null && badge !== undefined && (
-                <span className="text-xs text-muted">({badge})</span>
-              )}
-            </button>
-          )
-        })}
-      </div>
+          <div className="mt-6 flex flex-wrap gap-2 text-xs font-medium text-ink-soft">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3.5 py-1.5">
+              <ListChecks className="h-3.5 w-3.5 text-accent" />
+              {appSummary ? appSummary.total : 0} candidature{appSummary && appSummary.total > 1 ? 's' : ''}
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3.5 py-1.5">
+              <Bell className="h-3.5 w-3.5 text-gold" />
+              {alertCount ?? 0} alerte{alertCount && alertCount > 1 ? 's' : ''} active
+              {alertCount && alertCount > 1 ? 's' : ''}
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3.5 py-1.5">
+              <Bookmark className="h-3.5 w-3.5 text-teal" />
+              {favorites.length} favori{favorites.length > 1 ? 's' : ''}
+            </span>
+          </div>
+        </div>
+      </section>
 
-      <div className="mt-8">
+      <div className="container-page py-8 sm:py-10">
+        <div
+          className="inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-[var(--shadow-sm)]"
+          role="tablist"
+          aria-label="Sections de mon espace"
+        >
+          {TABS.map((item) => {
+            const active = tab === item.key
+            const badge = badges[item.key]
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(item.key)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 ${
+                  active ? 'bg-ink text-white shadow-sm' : 'text-muted hover:bg-ink/[0.05] hover:text-ink'
+                }`}
+              >
+                <item.icon className="h-4 w-4" />
+                {item.label}
+                {badge !== null && badge !== undefined && (
+                  <span className={`text-xs ${active ? 'text-white/65' : 'text-muted'}`}>({badge})</span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        <motion.div
+          key={tab}
+          className="mt-8"
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+        >
         {tab === 'suivi' && (
           <div role="tabpanel" aria-label="Suivi des candidatures">
             <ApplicationsContent embedded />
@@ -417,6 +480,7 @@ export function Profile() {
             </section>
           </div>
         )}
+        </motion.div>
       </div>
     </div>
   )

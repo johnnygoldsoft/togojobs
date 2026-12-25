@@ -41,9 +41,10 @@ export function Pagination({ page, lastPage, onChange }: Props) {
           aria-current={p === page ? 'page' : undefined}
           className={
             p === page
-              ? 'inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-ink px-3 text-sm font-semibold text-white'
+              ? 'inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-3 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(11,97,83,0.9)]'
               : 'btn-ghost !px-3 !py-2'
           }
+          style={p === page ? { backgroundImage: 'var(--grad-brand)' } : undefined}
         >
           {p}
         </button>
