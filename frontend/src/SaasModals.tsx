@@ -285,9 +285,24 @@ export function AdminModal({
   token: string
   apiBaseUrl: string
 }) {
+  const [tab, setTab] = useState<'sources' | 'articles' | 'seo'>('sources')
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [name, setName] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
+
+  const [articles, setArticles] = useState<{ id: number; title: string; category: string }[]>([])
+  const [artTitle, setArtTitle] = useState('')
+  const [artCategory, setArtCategory] = useState('Conseils CV')
+  const [artContent, setArtContent] = useState('')
+
+  const [seo, setSeo] = useState({
+    meta_title: '',
+    meta_description: '',
+    og_image: '',
+    google_analytics_id: '',
+    meta_pixel_id: '',
+  })
+  const [savedMsg, setSavedMsg] = useState<string | null>(null)
 
   const loadStats = async () => {
     const res = await fetch(`${apiBaseUrl}/api/admin/stats`, {
@@ -296,8 +311,30 @@ export function AdminModal({
     if (res.ok) setStats(await res.json())
   }
 
+  const loadArticles = async () => {
+    const res = await fetch(`${apiBaseUrl}/api/articles`)
+    if (res.ok) {
+      const d = await res.json()
+      setArticles(d.articles?.data ?? [])
+    }
+  }
+
+  const loadSettings = async () => {
+    const res = await fetch(`${apiBaseUrl}/api/admin/settings`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    })
+    if (res.ok) {
+      const d = await res.json()
+      setSeo((prev) => ({ ...prev, ...(d.settings ?? {}) }))
+    }
+  }
+
   useEffect(() => {
-    if (open) loadStats()
+    if (open) {
+      loadStats()
+      loadArticles()
+      loadSettings()
+    }
   }, [open])
 
   if (!open) return null
@@ -328,20 +365,78 @@ export function AdminModal({
     loadStats()
   }
 
+  const publishArticle = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const res = await fetch(`${apiBaseUrl}/api/admin/articles`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ title: artTitle, category: artCategory, content: artContent }),
+    })
+    if (res.ok) {
+      setArtTitle('')
+      setArtContent('')
+      loadArticles()
+    }
+  }
+
+  const deleteArticle = async (id: number) => {
+    await fetch(`${apiBaseUrl}/api/admin/articles/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    })
+    loadArticles()
+  }
+
+  const saveSeo = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const res = await fetch(`${apiBaseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(seo),
+    })
+    if (res.ok) {
+      setSavedMsg('Paramètres SEO & Analytics enregistrés.')
+      setTimeout(() => setSavedMsg(null), 2500)
+    }
+  }
+
   return (
     <div onClick={onClose} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
       <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-indigo-600" />
-            <h2 className="text-lg font-bold text-slate-900">Espace Créateur (Admin)</h2>
+            <Shield className="w-5 h-5 text-slate-900" />
+            <h2 className="text-lg font-bold text-slate-900">Administration</h2>
           </div>
           <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {stats && (
+        <div className="flex gap-2 border-b border-slate-200 mb-5 text-xs font-semibold">
+          {(['sources', 'articles', 'seo'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`pb-2.5 px-3 border-b-2 transition ${
+                tab === t ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {t === 'sources' ? 'Sources & Scraping' : t === 'articles' ? 'Articles & Blog' : 'Analytics & SEO'}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'sources' && stats && (
           <>
             <div className="grid grid-cols-3 gap-3 mb-5">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
@@ -349,7 +444,7 @@ export function AdminModal({
                 <p className="text-xs text-slate-500">Utilisateurs</p>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
-                <p className="text-xl font-bold text-indigo-600">{stats.active_jobs_count}</p>
+                <p className="text-xl font-bold text-slate-900">{stats.active_jobs_count}</p>
                 <p className="text-xs text-slate-500">Offres actives</p>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
@@ -375,7 +470,7 @@ export function AdminModal({
                 onChange={(e) => setBaseUrl(e.target.value)}
                 className="flex-2 px-3 py-2 rounded-xl border border-slate-200 text-xs"
               />
-              <button type="submit" className="inline-flex items-center justify-center gap-1 bg-indigo-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+              <button type="submit" className="inline-flex items-center justify-center gap-1 bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded-xl">
                 <Plus className="w-3.5 h-3.5" /> Ajouter
               </button>
             </form>
@@ -398,6 +493,109 @@ export function AdminModal({
               ))}
             </div>
           </>
+        )}
+
+        {tab === 'articles' && (
+          <div className="space-y-5">
+            <form onSubmit={publishArticle} className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <p className="text-xs font-bold text-slate-900">Publier un article</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Titre de l'article"
+                  value={artTitle}
+                  onChange={(e) => setArtTitle(e.target.value)}
+                  className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                />
+                <select
+                  value={artCategory}
+                  onChange={(e) => setArtCategory(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                >
+                  {['Conseils CV', 'Entretien', 'Marché du travail', 'Stages'].map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <textarea
+                required
+                rows={3}
+                placeholder="Contenu de l'article..."
+                value={artContent}
+                onChange={(e) => setArtContent(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              />
+              <button type="submit" className="bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+                Publier l'article
+              </button>
+            </form>
+
+            <div className="space-y-2">
+              {articles.map((a) => (
+                <div key={a.id} className="flex items-center justify-between p-3 rounded-xl border border-slate-200 text-xs">
+                  <div>
+                    <p className="font-bold text-slate-900">{a.title}</p>
+                    <p className="text-slate-500">{a.category}</p>
+                  </div>
+                  <button type="button" onClick={() => deleteArticle(a.id)} className="text-rose-600 hover:underline font-medium">
+                    Supprimer
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === 'seo' && (
+          <form onSubmit={saveSeo} className="space-y-3">
+            {savedMsg && <p className="text-xs text-emerald-700 bg-emerald-50 p-2.5 rounded-lg">{savedMsg}</p>}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Meta Title (SEO)</label>
+              <input
+                type="text"
+                value={seo.meta_title}
+                onChange={(e) => setSeo({ ...seo, meta_title: e.target.value })}
+                placeholder="TogoJobs — Emplois et Stages au Togo"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Meta Description</label>
+              <textarea
+                rows={2}
+                value={seo.meta_description}
+                onChange={(e) => setSeo({ ...seo, meta_description: e.target.value })}
+                placeholder="Trouvez votre prochain emploi ou stage au Togo..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Google Analytics ID (GA4)</label>
+                <input
+                  type="text"
+                  value={seo.google_analytics_id}
+                  onChange={(e) => setSeo({ ...seo, google_analytics_id: e.target.value })}
+                  placeholder="G-XXXXXXXXXX"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Meta Pixel ID</label>
+                <input
+                  type="text"
+                  value={seo.meta_pixel_id}
+                  onChange={(e) => setSeo({ ...seo, meta_pixel_id: e.target.value })}
+                  placeholder="1234567890"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+            </div>
+            <button type="submit" className="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
+              Enregistrer SEO & Analytics
+            </button>
+          </form>
         )}
       </div>
     </div>

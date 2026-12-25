@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { AdminModal, AuthModal, type AuthUser, ProfileModal } from './SaasModals'
+import { ArticlesSection } from './ArticlesSection'
 
 type JobListing = {
   id: number
@@ -85,6 +86,28 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
+  const [activeView, setActiveView] = useState<'jobs' | 'articles'>('jobs')
+
+  const apiBaseUrl = import.meta.env.VITE_API_URL ?? ''
+
+  useEffect(() => {
+    fetch(`${apiBaseUrl}/api/settings/public`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const s = d?.settings
+        if (!s) return
+        if (s.meta_title) document.title = s.meta_title
+        if (s.meta_description) {
+          let meta = document.querySelector('meta[name="description"]')
+          if (!meta) {
+            meta = document.createElement('meta')
+            meta.setAttribute('name', 'description')
+            document.head.appendChild(meta)
+          }
+          meta.setAttribute('content', s.meta_description)
+        }
+      })
+  }, [apiBaseUrl])
 
   useEffect(() => {
     if (!token) return
@@ -258,17 +281,21 @@ export function App() {
             <nav className="flex items-center gap-2 sm:gap-3 text-sm font-medium">
               <button
                 type="button"
-                onClick={() => {
-                  setJobType(jobType === 'Stage' ? '' : 'Stage')
-                  setPage(1)
-                }}
+                onClick={() => setActiveView('jobs')}
                 className={`px-3 py-1.5 rounded-lg transition ${
-                  jobType === 'Stage'
-                    ? 'bg-amber-100 text-amber-900 font-semibold'
-                    : 'text-slate-600 hover:bg-slate-100'
+                  activeView === 'jobs' ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                Stages
+                Offres
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveView('articles')}
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  activeView === 'articles' ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Conseils
               </button>
 
               <a
@@ -337,6 +364,12 @@ export function App() {
           </div>
         </header>
 
+        {activeView === 'articles' ? (
+          <main className="flex-1">
+            <ArticlesSection apiBaseUrl={apiBaseUrl} />
+          </main>
+        ) : (
+        <>
         {/* Dark SaaS Hero Section */}
         <section className="relative overflow-hidden bg-slate-950 text-white border-b border-slate-800">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -818,6 +851,8 @@ export function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        </>
+        )}
 
         <AuthModal
           open={authOpen}
