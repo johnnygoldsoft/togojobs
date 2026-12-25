@@ -6,6 +6,7 @@ use App\Contracts\JobScraperInterface;
 use App\Models\JobListing;
 use App\Models\ScrapeLog;
 use App\Models\Source;
+use App\Services\Scrapers\HtmlScraper;
 use App\Services\Scrapers\MockScraper;
 use App\Services\Scrapers\RssScraper;
 use InvalidArgumentException;
@@ -23,6 +24,7 @@ class ScraperManager
         return match ($source->scraper_type) {
             'mock' => app(MockScraper::class),
             'rss' => app(RssScraper::class),
+            'html' => app(HtmlScraper::class),
             default => throw new InvalidArgumentException("Unsupported scraper type: {$source->scraper_type}"),
         };
     }

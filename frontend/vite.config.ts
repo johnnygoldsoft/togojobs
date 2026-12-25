@@ -11,6 +11,18 @@ export default defineConfig({
         target: 'http://127.0.0.1:8010',
         changeOrigin: true,
       },
+      '/feed': {
+        target: 'http://127.0.0.1:8010',
+        changeOrigin: true,
+      },
+      '/sitemap.xml': {
+        target: 'http://127.0.0.1:8010',
+        changeOrigin: true,
+      },
+      '/robots.txt': {
+        target: 'http://127.0.0.1:8010',
+        changeOrigin: true,
+      },
     },
   },
 })

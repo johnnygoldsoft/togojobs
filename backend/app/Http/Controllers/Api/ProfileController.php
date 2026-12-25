@@ -129,6 +129,26 @@ class ProfileController extends Controller
         return response()->json(['scores' => $scores]);
     }
 
+    public function changePassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+
+        if (! \Illuminate\Support\Facades\Hash::check($validated['current_password'], $user->password)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'current_password' => ['Mot de passe actuel incorrect.'],
+            ]);
+        }
+
+        $user->update(['password' => $validated['password']]);
+
+        return response()->json(['message' => 'Mot de passe mis à jour.']);
+    }
+
     public function addFavorite(Request $request, JobListing $job): JsonResponse
     {
         $request->user()->favoriteJobs()->syncWithoutDetaching([$job->id]);

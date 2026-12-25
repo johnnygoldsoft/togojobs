@@ -1,30 +1,41 @@
 @import 'tailwindcss';
 
 :root {
-  --paper: #f5f4ef;
-  --white: #ffffff;
-  --ink: #1f2925;
-  --ink-soft: #34443d;
-  --muted: #727a74;
-  --line: #e3e3dc;
-  --good: #317451;
-  --good-wash: #e7f2eb;
-  --warn: #a45b35;
-  --warn-wash: #f7ede7;
-  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --paper: #fafaf8;
+  --surface: #ffffff;
+  --ink: #111827;
+  --ink-soft: #374151;
+  --muted: #6b7280;
+  --line: #e7e5df;
+  --line-strong: #d6d3ca;
+  --accent: #0f5f52;
+  --accent-hover: #0b4a41;
+  --accent-soft: #edf5f3;
+  --danger: #b42318;
+  --success: #087443;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme inline {
   --color-paper: var(--paper);
-  --color-white: var(--white);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-good: var(--good);
-  --color-good-wash: var(--good-wash);
-  --color-warn: var(--warn);
-  --color-warn-wash: var(--warn-wash);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html,
@@ -37,6 +48,7 @@ body {
   min-height: 100vh;
   margin: 0;
   background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
@@ -49,7 +61,80 @@ a {
 }
 
 button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--color-ink-soft);
-  outline-offset: 3px;
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-ink/40 hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-black/[0.04] hover:text-ink;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition focus:border-accent focus:outline-none;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+
+  .card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+
+  .kpi {
+    @apply rounded-xl border border-line bg-surface p-5;
+  }
+
+  .prose-article h2 {
+    @apply mt-8 mb-3 font-display text-2xl font-bold tracking-tight text-ink;
+  }
+
+  .prose-article h3 {
+    @apply mt-6 mb-2 font-display text-xl font-semibold text-ink;
+  }
+
+  .prose-article p {
+    @apply mb-4 text-[15px] leading-7 text-ink-soft;
+  }
+
+  .prose-article ul {
+    @apply mb-5 list-disc space-y-2 pl-5 text-[15px] leading-7 text-ink-soft;
+  }
+
+  .prose-article ol {
+    @apply mb-5 list-decimal space-y-2 pl-5 text-[15px] leading-7 text-ink-soft;
+  }
+
+  .prose-article strong {
+    @apply font-semibold text-ink;
+  }
+
+  .prose-article a {
+    @apply font-medium text-accent underline underline-offset-2;
+  }
+
+  .prose-article blockquote {
+    @apply mb-4 border-l-2 border-accent pl-4 text-[15px] italic text-muted;
+  }
 }

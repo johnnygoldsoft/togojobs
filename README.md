@@ -40,6 +40,34 @@ Ouvrez l’adresse locale affichée par Vite, généralement `http://localhost:5
 
 - `GET http://127.0.0.1:8010/api/health` vérifie l’API et la connexion à MySQL.
 - `GET http://127.0.0.1:8010/up` vérifie que Laravel répond.
-- Dans l’interface, le bouton « Vérifier la connexion » relance le contrôle.
+- `GET http://127.0.0.1:8010/api/jobs` liste les offres actives.
+- `GET http://127.0.0.1:8010/sitemap.xml` et `GET http://127.0.0.1:8010/robots.txt` exposent le SEO technique.
 
-Les migrations Laravel initiales créent les tables nécessaires à l’application. Pour un déploiement, configurez un compte MySQL dédié avec un mot de passe et ne réutilisez pas le compte `root`.
+## Données de démonstration et administration
+
+1. Renseignez `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans `backend/.env` (voir `backend/.env.example`).
+2. Lancez `php artisan migrate --force` puis `php artisan db:seed --force` : sources, catégories d’articles, compte administrateur et articles d’exemple sont créés.
+3. Pour générer des offres de démonstration : `php artisan jobs:scrape --source="Mock TogoJobs"`.
+4. Connectez-vous sur `http://localhost:5173/connexion` avec le compte administrateur, puis ouvrez `http://localhost:5173/admin`.
+
+L’espace d’administration permet de gérer les sources et le scraping, les offres, les articles (éditeur Markdown, brouillons/programmation/publication, SEO par article), les catégories, les statistiques first-party et les réglages SEO/Analytics (GA4, Meta Pixel, robots.txt, réseaux sociaux).
+
+## Scraping en arrière-plan
+
+Le bouton « Scraper » de l’espace admin met le scraping en file d’attente (`QUEUE_CONNECTION=database`). Lancez un worker dans un troisième terminal :
+
+```powershell
+Set-Location backend
+php artisan queue:work
+```
+
+La commande `php artisan jobs:scrape` reste disponible pour une exécution synchrone.
+
+## Routes frontend
+
+- `/` accueil, `/offres`, `/offres/:id`
+- `/conseils`, `/conseils/:slug`
+- `/connexion`, `/profil`
+- `/admin` (réservé aux administrateurs)
+
+Pour un déploiement, configurez `FRONTEND_URL`, un compte MySQL dédié avec un mot de passe et ne réutilisez pas le compte `root`. Le serveur web doit rediriger les routes SPA vers `index.html`.

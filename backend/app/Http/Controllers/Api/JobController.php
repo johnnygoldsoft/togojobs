@@ -35,7 +35,14 @@ class JobController extends Controller
             $query->where('category', $category);
         }
 
-        $jobs = $query->orderByDesc('published_at')->paginate(12);
+        $sort = trim((string) $request->query('sort', 'recent'));
+        if ($sort === 'deadline') {
+            $query->orderByRaw('deadline_at IS NULL')->orderBy('deadline_at');
+        } else {
+            $query->orderByDesc('published_at')->orderByDesc('id');
+        }
+
+        $jobs = $query->paginate(12)->withQueryString();
 
         $locations = JobListing::query()
             ->where('status', 'active')

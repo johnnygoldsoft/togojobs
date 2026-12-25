@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\AdminApiController;
+use App\Http\Controllers\Api\AnalyticsController;
+use App\Http\Controllers\Api\ArticleCategoryController;
 use App\Http\Controllers\Api\ArticleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CvMatchController;
@@ -13,15 +15,18 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/jobs', [JobController::class, 'index']);
 Route::get('/jobs/{job}', [JobController::class, 'show']);
-Route::post('/cv/match', CvMatchController::class);
+Route::post('/cv/match', CvMatchController::class)->middleware('throttle:6,1');
 
 Route::get('/articles', [ArticleController::class, 'index']);
 Route::get('/articles/{slug}', [ArticleController::class, 'show']);
+Route::post('/articles/{slug}/share', [ArticleController::class, 'share'])->middleware('throttle:60,1');
+Route::get('/article-categories', [ArticleCategoryController::class, 'index']);
 Route::get('/settings/public', [SettingController::class, 'publicSettings']);
+Route::post('/analytics/track', [AnalyticsController::class, 'track'])->middleware('throttle:120,1');
 
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
@@ -32,6 +37,7 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
+    Route::post('/profile/password', [ProfileController::class, 'changePassword']);
     Route::post('/profile/cv', [ProfileController::class, 'uploadCv']);
     Route::delete('/profile/cv', [ProfileController::class, 'deleteCv']);
     Route::get('/profile/matches', [ProfileController::class, 'matches']);
@@ -46,8 +52,22 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureIsAdmin::class])->grou
     Route::patch('/sources/{source}/toggle', [AdminApiController::class, 'toggleSource']);
     Route::delete('/sources/{source}', [AdminApiController::class, 'deleteSource']);
     Route::post('/sources/{source}/scrape', [AdminApiController::class, 'scrapeSource']);
+
+    Route::get('/jobs', [AdminApiController::class, 'jobs']);
+    Route::patch('/jobs/{job}/status', [AdminApiController::class, 'updateJobStatus']);
+    Route::delete('/jobs/{job}', [AdminApiController::class, 'deleteJob']);
+
+    Route::get('/articles', [ArticleController::class, 'adminIndex']);
     Route::post('/articles', [ArticleController::class, 'store']);
+    Route::put('/articles/{article}', [ArticleController::class, 'update']);
     Route::delete('/articles/{article}', [ArticleController::class, 'destroy']);
+
+    Route::post('/article-categories', [ArticleCategoryController::class, 'store']);
+    Route::put('/article-categories/{category}', [ArticleCategoryController::class, 'update']);
+    Route::delete('/article-categories/{category}', [ArticleCategoryController::class, 'destroy']);
+
+    Route::get('/analytics', [AnalyticsController::class, 'overview']);
+
     Route::get('/settings', [SettingController::class, 'adminIndex']);
     Route::put('/settings', [SettingController::class, 'adminUpdate']);
 });
