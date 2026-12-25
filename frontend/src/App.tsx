@@ -181,8 +181,6 @@ export function App() {
     setTimeout(() => setCopiedId(null), 2000)
   }
 
-  const apiBaseUrl = import.meta.env.VITE_API_URL ?? ''
-
   const fetchJobs = async (targetPage = page) => {
     setLoading(true)
     setError(null)
