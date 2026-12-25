@@ -3,14 +3,32 @@ import { api } from '../../lib/api'
 import { formatDateShort } from '../../lib/format'
 import type { AnalyticsOverview } from '../../lib/types'
 
-type MetricKey = 'page_views' | 'job_clicks' | 'article_views' | 'article_shares'
+type MetricKey = 'page_views' | 'job_clicks' | 'applications' | 'article_views' | 'article_shares'
 
 const metricLabels: Record<MetricKey, string> = {
   page_views: 'Pages vues',
   job_clicks: 'Clics vers les offres',
+  applications: 'Candidatures ajoutées',
   article_views: 'Vues d’articles',
   article_shares: 'Partages d’articles',
 }
+
+const funnelStages: { key: 'job_views' | 'job_clicks' | 'applications' | 'interviews_or_offers'; label: string }[] = [
+  { key: 'job_views', label: 'Vues d’offres' },
+  { key: 'job_clicks', label: 'Clics vers la source' },
+  { key: 'applications', label: 'Candidatures ajoutées au suivi' },
+  { key: 'interviews_or_offers', label: 'Entretiens ou offres' },
+]
+
+const applicationStatusOrder: { key: string; label: string }[] = [
+  { key: 'to_apply', label: 'À postuler' },
+  { key: 'applied', label: 'Candidature envoyée' },
+  { key: 'follow_up', label: 'Relance prévue' },
+  { key: 'interview', label: 'Entretien' },
+  { key: 'offer', label: 'Offre reçue' },
+  { key: 'rejected', label: 'Refus' },
+  { key: 'no_response', label: 'Sans réponse' },
+]
 
 export function AdminAnalytics() {
   const [days, setDays] = useState(30)
@@ -27,7 +45,7 @@ export function AdminAnalytics() {
 
   const maxValue = useMemo(() => {
     if (!data) return 0
-    return Math.max(1, ...data.daily.map((d) => d[metric]))
+    return Math.max(1, ...data.daily.map((d) => d[metric] ?? 0))
   }, [data, metric])
 
   if (error) return <p className="card p-5 text-sm text-danger">{error}</p>
@@ -98,6 +116,46 @@ export function AdminAnalytics() {
             </div>
           </div>
 
+          {data.funnel && (
+            <section className="card mt-6 p-6">
+              <h2 className="font-display text-lg font-bold text-ink">Entonnoir d’accompagnement</h2>
+              <p className="mt-1 text-sm text-muted">
+                De la consultation d’une offre jusqu’à l’entretien, sur les {days} derniers jours.
+              </p>
+              <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {funnelStages.map((stage, index) => {
+                  const value = data.funnel?.[stage.key] ?? 0
+                  const previous = index > 0 ? (data.funnel?.[funnelStages[index - 1].key] ?? 0) : null
+                  const rate = previous && previous > 0 ? Math.round((value / previous) * 100) : null
+                  return (
+                    <div key={stage.key} className="rounded-lg border border-line bg-paper p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{stage.label}</p>
+                      <p className="mt-2 font-display text-2xl font-bold text-ink">{value}</p>
+                      {rate !== null && <p className="mt-1 text-xs text-muted">{rate} % de l’étape précédente</p>}
+                    </div>
+                  )
+                })}
+              </div>
+              {data.application_statuses && (
+                <div className="mt-5 border-t border-line pt-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Répartition des candidatures suivies (toutes périodes)
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                    {applicationStatusOrder.map((status) => (
+                      <span key={status.key} className="text-ink-soft">
+                        {status.label} :{' '}
+                        <span className="font-semibold text-ink">
+                          {data.application_statuses?.all_time?.[status.key as keyof typeof data.application_statuses.all_time] ?? 0}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
           <section className="card mt-6 p-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
@@ -120,7 +178,7 @@ export function AdminAnalytics() {
 
             <div className="mt-6 flex h-52 items-end gap-[3px]">
               {data.daily.map((day) => {
-                const value = day[metric]
+                const value = day[metric] ?? 0
                 const height = value === 0 ? 2 : Math.max(4, Math.round((value / maxValue) * 100))
                 return (
                   <div

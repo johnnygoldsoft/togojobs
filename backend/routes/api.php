@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AdminApiController;
 use App\Http\Controllers\Api\AdminReportController;
 use App\Http\Controllers\Api\AnalyticsController;
+use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\ArticleCategoryController;
 use App\Http\Controllers\Api\ArticleController;
 use App\Http\Controllers\Api\AuthController;
@@ -47,6 +48,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/favorites/{job}', [ProfileController::class, 'addFavorite']);
     Route::delete('/favorites/{job}', [ProfileController::class, 'removeFavorite']);
+
+    Route::get('/applications', [ApplicationController::class, 'index']);
+    Route::post('/applications', [ApplicationController::class, 'store']);
+    Route::patch('/applications/{application}', [ApplicationController::class, 'update']);
+    Route::delete('/applications/{application}', [ApplicationController::class, 'destroy']);
 });
 
 Route::prefix('admin')->middleware(['auth:sanctum', EnsureIsAdmin::class])->group(function () {

@@ -36,6 +36,50 @@ export type JobReport = {
   reviewer?: { id: number; name: string } | null
 }
 
+export type ApplicationStatus =
+  | 'to_apply'
+  | 'applied'
+  | 'follow_up'
+  | 'interview'
+  | 'offer'
+  | 'rejected'
+  | 'no_response'
+
+export const APPLICATION_STATUSES: { value: ApplicationStatus; label: string }[] = [
+  { value: 'to_apply', label: 'À postuler' },
+  { value: 'applied', label: 'Candidature envoyée' },
+  { value: 'follow_up', label: 'Relance prévue' },
+  { value: 'interview', label: 'Entretien' },
+  { value: 'offer', label: 'Offre reçue' },
+  { value: 'rejected', label: 'Refus' },
+  { value: 'no_response', label: 'Sans réponse' },
+]
+
+export type JobApplication = {
+  id: number
+  user_id?: number
+  job_listing_id: number | null
+  title: string
+  company: string | null
+  location: string | null
+  source_name: string | null
+  source_url: string | null
+  status: ApplicationStatus
+  applied_at: string | null
+  next_follow_up_at: string | null
+  notes: string | null
+  created_at?: string
+  updated_at?: string
+  job?: (JobListing & { source?: { id: number; name: string } }) | null
+}
+
+export type ApplicationSummary = {
+  total: number
+  by_status: Record<ApplicationStatus, number>
+  due_count: number
+  upcoming_count: number
+}
+
 export type Pagination<T> = {
   data: T[]
   current_page: number
@@ -104,6 +148,21 @@ export type AnalyticsTotals = {
   article_views: number
   article_shares: number
   unique_visitors: number
+  report_submitted?: number
+  application_created?: number
+  application_status_changed?: number
+  saved_search_created?: number
+  alert_email_sent?: number
+  preparation_viewed?: number
+  observatory_view?: number
+}
+
+export type AnalyticsFunnel = {
+  job_views: number
+  job_clicks: number
+  applications: number
+  interviews_or_offers: number
+  interview_events: number
 }
 
 export type AnalyticsOverview = {
@@ -115,6 +174,7 @@ export type AnalyticsOverview = {
     job_clicks: number
     article_views: number
     article_shares: number
+    applications?: number
   }[]
   top_jobs: { id: number; title: string; company: string | null; clicks: number }[]
   top_articles: {
@@ -125,6 +185,11 @@ export type AnalyticsOverview = {
     shares_count: number
     status: string
   }[]
+  funnel?: AnalyticsFunnel
+  application_statuses?: {
+    period: Record<ApplicationStatus, number>
+    all_time: Record<ApplicationStatus, number>
+  }
 }
 
 export type ScrapeLog = {

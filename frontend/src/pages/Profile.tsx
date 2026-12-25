@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { applySeo } from '../lib/seo'
-import type { AuthUser } from '../lib/types'
+import type { ApplicationSummary, AuthUser } from '../lib/types'
 
 export function Profile() {
   const { user, loading, setUser, logout, favorites, cvScores, loadMatches, clearCvScores } = useAuth()
@@ -18,6 +18,8 @@ export function Profile() {
   const [cvLoading, setCvLoading] = useState(false)
   const [cvError, setCvError] = useState<string | null>(null)
 
+  const [appSummary, setAppSummary] = useState<ApplicationSummary | null>(null)
+
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -26,8 +28,15 @@ export function Profile() {
   const [passwordSaving, setPasswordSaving] = useState(false)
 
   useEffect(() => {
-    applySeo({ title: 'Mon profil — TogoJobs' })
+    applySeo({ title: 'Mon espace — Kekeli Emploi' })
   }, [])
+
+  useEffect(() => {
+    if (!user) return
+    api<{ summary: ApplicationSummary }>('/api/applications')
+      .then((res) => setAppSummary(res.summary))
+      .catch(() => setAppSummary(null))
+  }, [user])
 
   useEffect(() => {
     if (user) {
@@ -133,7 +142,7 @@ export function Profile() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Compte</p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">Mon profil</h1>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">Mon espace</h1>
           <p className="mt-2 text-sm text-muted">
             {user.name} · {user.email}
           </p>
@@ -148,7 +157,32 @@ export function Profile() {
         </div>
       </div>
 
-      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="card mt-10 flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Suivi de candidatures</p>
+          <h2 className="mt-2 font-display text-xl font-bold text-ink">Vos candidatures et relances</h2>
+          <p className="mt-1.5 text-sm leading-6 text-muted">
+            {appSummary
+              ? appSummary.total > 0
+                ? `${appSummary.total} candidature${appSummary.total > 1 ? 's' : ''} suivie${appSummary.total > 1 ? 's' : ''}${
+                    appSummary.due_count > 0
+                      ? ` · ${appSummary.due_count} relance${appSummary.due_count > 1 ? 's' : ''} à faire`
+                      : ''
+                  }${
+                    appSummary.upcoming_count > 0
+                      ? ` · ${appSummary.upcoming_count} relance${appSummary.upcoming_count > 1 ? 's' : ''} à venir`
+                      : ''
+                  }.`
+                : 'Ajoutez vos candidatures depuis les offres ou manuellement pour ne plus rien oublier.'
+              : 'Chargement de votre suivi…'}
+          </p>
+        </div>
+        <Link to="/mon-espace/candidatures" className="btn-primary shrink-0">
+          Ouvrir mon suivi
+        </Link>
+      </section>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Profile info */}
         <section className="card p-6">
           <h2 className="font-display text-lg font-bold text-ink">Informations personnelles</h2>

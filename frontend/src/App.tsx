@@ -8,6 +8,7 @@ import { Articles } from './pages/Articles'
 import { ArticleDetail } from './pages/ArticleDetail'
 import { Login } from './pages/Login'
 import { Profile } from './pages/Profile'
+import { Applications } from './pages/Applications'
 import { NotFound } from './pages/NotFound'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminOverview } from './pages/admin/Overview'
@@ -32,6 +33,7 @@ export function App() {
             <Route path="/conseils/:slug" element={<ArticleDetail />} />
             <Route path="/connexion" element={<Login />} />
             <Route path="/profil" element={<Profile />} />
+            <Route path="/mon-espace/candidatures" element={<Applications />} />
             <Route path="*" element={<NotFound />} />
           </Route>
 

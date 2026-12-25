@@ -18,10 +18,11 @@ const REPORT_REASONS: { value: string; label: string }[] = [
 
 export function JobDetail() {
   const { id } = useParams()
-  const { favorites, toggleFavorite } = useAuth()
+  const { favorites, toggleFavorite, user } = useAuth()
   const [job, setJob] = useState<JobListing | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [trackedMsg, setTrackedMsg] = useState<string | null>(null)
 
   const [reportOpen, setReportOpen] = useState(false)
   const [reportReason, setReportReason] = useState('arnaque')
@@ -72,6 +73,25 @@ export function JobDetail() {
       active = false
     }
   }, [id])
+
+  const trackApplication = async (status: 'applied' | 'to_apply') => {
+    if (!user || !job) return
+    try {
+      const res = await api<{ already_exists: boolean }>('/api/applications', {
+        method: 'POST',
+        body: { job_listing_id: job.id, status },
+      })
+      setTrackedMsg(
+        res.already_exists
+          ? 'Cette offre est déjà dans votre suivi de candidatures.'
+          : status === 'applied'
+            ? 'Candidature ajoutée à votre suivi.'
+            : 'Offre ajoutée à votre suivi (statut « À postuler »).'
+      )
+    } catch {
+      // Ne pas bloquer l’accès à l’offre source en cas d’erreur réseau.
+    }
+  }
 
   const submitReport = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -293,19 +313,46 @@ export function JobDetail() {
               href={job.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() =>
+              onClick={() => {
                 trackEvent('job_click', {
                   path: `/offres/${job.id}`,
                   subject_type: 'job',
                   subject_id: job.id,
                   metadata: { source: job.source?.name },
                 })
-              }
+                void trackApplication('applied')
+              }}
               className="btn-accent mt-5 w-full"
             >
               Postuler sur {sourceName}
               <ExternalLink className="h-4 w-4" />
             </a>
+
+            {user ? (
+              <button
+                type="button"
+                onClick={() => void trackApplication('to_apply')}
+                className="btn-secondary mt-3 w-full"
+              >
+                Ajouter « à postuler » à mon suivi
+              </button>
+            ) : (
+              <p className="mt-3 text-xs leading-5 text-muted">
+                <Link to="/connexion" className="font-medium text-accent hover:underline">
+                  Connectez-vous
+                </Link>{' '}
+                pour suivre automatiquement vos candidatures et vos relances.
+              </p>
+            )}
+
+            {trackedMsg && (
+              <p className="mt-3 rounded-lg bg-accent-soft p-3 text-xs leading-5 text-accent">
+                {trackedMsg}{' '}
+                <Link to="/mon-espace/candidatures" className="font-semibold underline">
+                  Voir mon suivi
+                </Link>
+              </p>
+            )}
 
             <button
               type="button"
