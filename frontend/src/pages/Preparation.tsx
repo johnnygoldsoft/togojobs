@@ -7,7 +7,7 @@ import { api, trackEvent } from '../lib/api'
 import { applySeo } from '../lib/seo'
 import type { AuthUser, JobListing, JobsResponse } from '../lib/types'
 
-export function Preparation() {
+export function PreparationContent({ embedded = false }: { embedded?: boolean }) {
   const { user, loading, setUser, loadMatches, clearCvScores } = useAuth()
 
   const [cvLoading, setCvLoading] = useState(false)
@@ -21,8 +21,8 @@ export function Preparation() {
   const [selectedJobId, setSelectedJobId] = useState<number | null>(null)
 
   useEffect(() => {
-    applySeo({ title: 'CV & préparation — Kekeli Emploi' })
-  }, [])
+    if (!embedded) applySeo({ title: 'CV & préparation — Kekeli Emploi' })
+  }, [embedded])
 
   useEffect(() => {
     let active = true
@@ -114,12 +114,14 @@ export function Preparation() {
   const selectedJob = jobs.find((job) => job.id === selectedJobId) ?? null
 
   return (
-    <div className="container-page py-10 sm:py-14">
-      <Link to="/profil" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft className="h-4 w-4" /> Mon espace
-      </Link>
+    <div className={embedded ? '' : 'container-page py-10 sm:py-14'}>
+      {!embedded && (
+        <Link to="/profil?tab=preparation" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4" /> Mon espace
+        </Link>
+      )}
 
-      <div className="mt-6">
+      <div className={embedded ? '' : 'mt-6'}>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           Préparation de candidature
         </p>
@@ -294,4 +296,8 @@ export function Preparation() {
       </div>
     </div>
   )
+}
+
+export function Preparation() {
+  return <PreparationContent />
 }

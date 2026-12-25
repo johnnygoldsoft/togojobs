@@ -199,6 +199,7 @@ class RefonteTest extends TestCase
         $this->get('/sitemap.xml')
             ->assertOk()
             ->assertSee('/offres/'.$job->id, false)
+            ->assertSee('/observatoire', false)
             ->assertSee('/conseils/'.$article->slug, false);
 
         $this->get('/robots.txt')

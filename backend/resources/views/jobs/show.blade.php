@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $job->title . ' — TogoJobs')
+@section('title', $job->title . ' — ' . (trim((string) \App\Models\SiteSetting::query()->where('key', 'site_name')->value('value')) ?: 'Kekeli Emploi'))
 
 @section('content')
 <div class="mb-4">

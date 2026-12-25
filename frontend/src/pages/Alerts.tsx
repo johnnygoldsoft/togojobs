@@ -17,7 +17,7 @@ function criteriaUrl(search: SavedSearch): string {
   return query ? `/offres?${query}` : '/offres'
 }
 
-export function Alerts() {
+export function AlertsContent({ embedded = false }: { embedded?: boolean }) {
   const { user, loading } = useAuth()
   const [searches, setSearches] = useState<SavedSearch[]>([])
   const [fetching, setFetching] = useState(true)
@@ -27,8 +27,8 @@ export function Alerts() {
   const [labels, setLabels] = useState<Record<number, string>>({})
 
   useEffect(() => {
-    applySeo({ title: 'Mes alertes emploi — Kekeli Emploi' })
-  }, [])
+    if (!embedded) applySeo({ title: 'Mes alertes emploi — Kekeli Emploi' })
+  }, [embedded])
 
   const load = useCallback(() => {
     setFetching(true)
@@ -89,12 +89,14 @@ export function Alerts() {
   }
 
   return (
-    <div className="container-page py-10 sm:py-14">
-      <Link to="/profil" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft className="h-4 w-4" /> Mon espace
-      </Link>
+    <div className={embedded ? '' : 'container-page py-10 sm:py-14'}>
+      {!embedded && (
+        <Link to="/profil?tab=alertes" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4" /> Mon espace
+        </Link>
+      )}
 
-      <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className={`${embedded ? '' : 'mt-6 '}flex flex-col justify-between gap-4 sm:flex-row sm:items-end`}>
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Recherches sauvegardées</p>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">Mes alertes emploi</h1>
@@ -241,4 +243,8 @@ export function Alerts() {
       </div>
     </div>
   )
+}
+
+export function Alerts() {
+  return <AlertsContent />
 }

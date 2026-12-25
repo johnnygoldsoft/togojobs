@@ -1,16 +1,22 @@
+@php
+    $siteName = trim((string) \App\Models\SiteSetting::query()->where('key', 'site_name')->value('value')) ?: 'Kekeli Emploi';
+    $brandParts = preg_split('/\s+/', $siteName) ?: [];
+    $brandLast = count($brandParts) > 1 ? array_pop($brandParts) : '';
+    $brandFirst = implode(' ', $brandParts) ?: $siteName;
+@endphp
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'TogoJobs — Emplois & Stages au Togo')</title>
+    <title>@yield('title', $siteName.' — Emplois & Stages au Togo')</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
     <header class="bg-emerald-700 text-white shadow-sm sticky top-0 z-20">
         <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
             <a href="{{ route('jobs.index') }}" class="text-xl font-bold tracking-tight">
-                Togo<span class="text-amber-300">Jobs</span>
+                {{ $brandFirst }}@if($brandLast) <span class="text-amber-300">{{ $brandLast }}</span>@endif
             </a>
             <nav class="flex items-center gap-4 text-sm font-medium">
                 <a href="{{ route('jobs.index') }}" class="hover:text-amber-200">Offres</a>
@@ -28,7 +34,7 @@
     </main>
 
     <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-        TogoJobs &copy; {{ date('Y') }} — Agrégateur d'offres d'emploi et de stages au Togo.
+        {{ $siteName }} &copy; {{ date('Y') }} — Agrégateur d'offres d'emploi et de stages au Togo.
     </footer>
 
     <script>

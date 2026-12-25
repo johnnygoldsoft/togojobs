@@ -48,10 +48,12 @@ export function Layout() {
   }, [location.pathname, location.search])
 
   const siteName = settings.site_name || 'Kekeli Emploi'
-  const navClass = ({ isActive }: { isActive: boolean }) =>
+  const pathname = location.pathname
+  const navClass = (active: boolean) =>
     `border-b-2 pb-0.5 text-sm font-medium transition ${
-      isActive ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
+      active ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
     }`
+  const spaceActive = pathname.startsWith('/profil') || pathname.startsWith('/mon-espace')
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -62,20 +64,18 @@ export function Layout() {
           </Link>
 
           <nav className="hidden items-center gap-7 md:flex">
-            <NavLink to="/offres" className={navClass}>
+            <NavLink to="/offres" className={({ isActive }) => navClass(isActive)}>
               Offres
             </NavLink>
-            <NavLink to="/conseils" className={navClass}>
+            <NavLink to="/observatoire" className={({ isActive }) => navClass(isActive)}>
+              Observatoire
+            </NavLink>
+            <NavLink to="/conseils" className={({ isActive }) => navClass(isActive)}>
               Conseils
             </NavLink>
-            <a
-              href="/feed"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm font-medium text-muted transition hover:text-ink"
-            >
-              RSS
-            </a>
+            <Link to={user ? '/profil' : '/connexion'} className={navClass(spaceActive)}>
+              Mon espace
+            </Link>
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
@@ -113,8 +113,14 @@ export function Layout() {
               <Link to="/offres" className="btn-ghost justify-start">
                 Offres
               </Link>
+              <Link to="/observatoire" className="btn-ghost justify-start">
+                Observatoire
+              </Link>
               <Link to="/conseils" className="btn-ghost justify-start">
                 Conseils
+              </Link>
+              <Link to={user ? '/profil' : '/connexion'} className="btn-ghost justify-start">
+                Mon espace
               </Link>
               <a href="/feed" target="_blank" rel="noopener noreferrer" className="btn-ghost justify-start">
                 Flux RSS
@@ -127,8 +133,8 @@ export function Layout() {
                       Administration
                     </Link>
                   )}
-                  <Link to="/profil" className="btn-ghost justify-start">
-                    Mon profil
+                  <Link to="/profil" className="btn-primary">
+                    {user.name.split(' ')[0]} · Mon espace
                   </Link>
                 </>
               ) : (
@@ -170,6 +176,11 @@ export function Layout() {
                 </Link>
               </li>
               <li>
+                <Link to="/observatoire" className="hover:text-ink">
+                  Observatoire de l’emploi
+                </Link>
+              </li>
+              <li>
                 <Link to="/conseils" className="hover:text-ink">
                   Conseils carrière
                 </Link>
@@ -186,27 +197,22 @@ export function Layout() {
             <ul className="space-y-2 text-sm text-ink-soft">
               <li>
                 <Link to="/profil" className="hover:text-ink">
-                  Mon profil
+                  Mon espace
                 </Link>
               </li>
               <li>
-                <Link to="/mon-espace/candidatures" className="hover:text-ink">
-                  Mes candidatures
+                <Link to="/profil?tab=suivi" className="hover:text-ink">
+                  Suivi de candidatures
                 </Link>
               </li>
               <li>
-                <Link to="/mon-espace/alertes" className="hover:text-ink">
+                <Link to="/profil?tab=alertes" className="hover:text-ink">
                   Mes alertes emploi
                 </Link>
               </li>
               <li>
-                <Link to="/mon-espace/preparation" className="hover:text-ink">
+                <Link to="/profil?tab=preparation" className="hover:text-ink">
                   CV & préparation
-                </Link>
-              </li>
-              <li>
-                <Link to="/profil" className="hover:text-ink">
-                  Mon CV enregistré
                 </Link>
               </li>
               {user?.role === 'admin' && (

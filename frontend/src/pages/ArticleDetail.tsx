@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { ShareButtons } from '../components/ShareButtons'
 import { api } from '../lib/api'
-import { applySeo } from '../lib/seo'
+import { applySeo, getSiteName } from '../lib/seo'
 import { formatDate, formatDateShort, readingTime } from '../lib/format'
 import { renderMarkdown } from '../lib/markdown'
 import type { Article } from '../lib/types'
@@ -28,7 +28,7 @@ export function ArticleDetail() {
         setRelated(res.related ?? [])
         setShares(res.article.shares_count ?? 0)
         applySeo({
-          title: `${res.article.meta_title || res.article.title} | TogoJobs`,
+          title: `${res.article.meta_title || res.article.title} | ${getSiteName()}`,
           description: res.article.meta_description || res.article.excerpt,
           url: window.location.href,
           image: res.article.og_image || res.article.cover_image,

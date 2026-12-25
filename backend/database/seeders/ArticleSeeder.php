@@ -59,6 +59,16 @@ class ArticleSeeder extends Seeder
                 'meta_title' => 'Fausse offre d’emploi au Togo : reconnaître les arnaques',
                 'meta_description' => 'Frais de dossier, recruteur pressé, entreprise introuvable : apprenez à repérer une arnaque à l’emploi et à réagir.',
             ],
+            [
+                'title' => 'Baromètre du mois : lire le marché de l’emploi au Togo',
+                'slug' => 'barometre-emploi-togo-mois',
+                'category' => 'Observatoire',
+                'excerpt' => 'Secteurs qui recrutent, villes qui embauchent, types de contrats : chaque mois, l’Observatoire résume ce que disent les offres collectées.',
+                'content' => "## À quoi sert l’Observatoire ?\n\nL’Observatoire de la plateforme agrège **uniquement des données publiées** : les offres d’emploi et de stages actives collectées auprès de nos sources partenaires. Il ne s’agit pas d’une enquête déclarative, mais d’une photographie des annonces réellement diffusées.\n\n## Ce que vous y trouvez\n\n- Les **secteurs** qui publient le plus d’offres\n- Les **villes** où se concentrent les recrutements\n- Les **types de contrats** (CDI, CDD, stage, etc.)\n- Les **recruteurs** les plus actifs\n- L’**évolution mensuelle** du nombre d’offres\n\n## Comment lire les chiffres\n\nPour éviter les conclusions hâtives, les classements n’affichent que les catégories, villes et entreprises qui dépassent un **seuil minimal d’offres**. Un secteur avec une seule annonce n’apparaît pas : trop peu de données ne permettent pas de dégager une tendance fiable.\n\n## Comment utiliser le baromètre dans votre recherche\n\n1. Repérez les secteurs et villes qui recrutent le plus et comparez avec votre projet\n2. Adaptez vos mots-clés de recherche et vos alertes e-mail aux intitulés qui reviennent\n3. Préparez vos candidatures sur les postes où l’offre est la plus dense\n4. Revenez chaque mois : les tendances évoluent au rythme des campagnes de recrutement\n\n## Consulter les chiffres du mois\n\nRendez-vous sur la page **Observatoire** de la plateforme pour voir les agrégats à jour, secteur par secteur et ville par ville. Les données sont recalculées automatiquement à partir des offres actives.",
+                'meta_title' => 'Baromètre de l’emploi au Togo : secteurs, villes et contrats',
+                'meta_description' => 'Chaque mois, l’Observatoire résume les secteurs, villes et contrats qui recrutent au Togo à partir des offres d’emploi collectées.',
+                'published_at' => now()->subHours(6),
+            ],
         ];
 
         foreach ($articles as $index => $data) {
@@ -74,7 +84,7 @@ class ArticleSeeder extends Seeder
                     'content' => $data['content'],
                     'status' => 'published',
                     'is_published' => true,
-                    'published_at' => now()->subDays($index + 1),
+                    'published_at' => $data['published_at'] ?? now()->subDays($index + 1),
                     'author_id' => $authorId,
                     'meta_title' => $data['meta_title'],
                     'meta_description' => $data['meta_description'],

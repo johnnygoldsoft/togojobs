@@ -26,6 +26,7 @@ class SeoController extends Controller
         $urls = [
             ['loc' => $base.'/', 'changefreq' => 'daily', 'priority' => '1.0', 'lastmod' => now()->toAtomString()],
             ['loc' => $base.'/offres', 'changefreq' => 'hourly', 'priority' => '0.9', 'lastmod' => now()->toAtomString()],
+            ['loc' => $base.'/observatoire', 'changefreq' => 'daily', 'priority' => '0.8', 'lastmod' => now()->toAtomString()],
             ['loc' => $base.'/conseils', 'changefreq' => 'daily', 'priority' => '0.8', 'lastmod' => now()->toAtomString()],
         ];
 

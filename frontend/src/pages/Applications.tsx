@@ -43,7 +43,7 @@ type ApplicationResponse = {
   summary: ApplicationSummary
 }
 
-export function Applications() {
+export function ApplicationsContent({ embedded = false }: { embedded?: boolean }) {
   const { user, loading } = useAuth()
 
   const [applications, setApplications] = useState<JobApplication[]>([])
@@ -70,8 +70,8 @@ export function Applications() {
   const [busyId, setBusyId] = useState<number | null>(null)
 
   useEffect(() => {
-    applySeo({ title: 'Mes candidatures — Kekeli Emploi' })
-  }, [])
+    if (!embedded) applySeo({ title: 'Mes candidatures — Kekeli Emploi' })
+  }, [embedded])
 
   const load = useCallback(() => {
     setFetching(true)
@@ -204,12 +204,14 @@ export function Applications() {
   ]
 
   return (
-    <div className="container-page py-10 sm:py-14">
-      <Link to="/profil" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft className="h-4 w-4" /> Mon espace
-      </Link>
+    <div className={embedded ? '' : 'container-page py-10 sm:py-14'}>
+      {!embedded && (
+        <Link to="/profil" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4" /> Mon espace
+        </Link>
+      )}
 
-      <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className={`${embedded ? '' : 'mt-6 '}flex flex-col justify-between gap-4 sm:flex-row sm:items-end`}>
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Suivi de candidatures</p>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">Mes candidatures</h1>
@@ -603,4 +605,8 @@ export function Applications() {
       </div>
     </div>
   )
+}
+
+export function Applications() {
+  return <ApplicationsContent />
 }

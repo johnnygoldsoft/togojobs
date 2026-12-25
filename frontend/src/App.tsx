@@ -12,6 +12,7 @@ import { Applications } from './pages/Applications'
 import { Alerts } from './pages/Alerts'
 import { Unsubscribe } from './pages/Unsubscribe'
 import { Preparation } from './pages/Preparation'
+import { Observatory } from './pages/Observatory'
 import { NotFound } from './pages/NotFound'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminOverview } from './pages/admin/Overview'
@@ -33,6 +34,7 @@ export function App() {
             <Route path="/" element={<Home />} />
             <Route path="/offres" element={<Jobs />} />
             <Route path="/offres/:id" element={<JobDetail />} />
+            <Route path="/observatoire" element={<Observatory />} />
             <Route path="/conseils" element={<Articles />} />
             <Route path="/conseils/:slug" element={<ArticleDetail />} />
             <Route path="/connexion" element={<Login />} />

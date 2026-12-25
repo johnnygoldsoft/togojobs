@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ArticleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CvMatchController;
 use App\Http\Controllers\Api\JobController;
+use App\Http\Controllers\Api\ObservatoryController;
 use App\Http\Controllers\Api\PreparationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReportController;
@@ -25,6 +26,7 @@ Route::get('/jobs/{job}/preparation', [PreparationController::class, 'show'])->m
 Route::post('/jobs/{job}/report', [ReportController::class, 'store'])->middleware('throttle:10,1');
 Route::post('/saved-searches/unsubscribe/{token}', [SavedSearchController::class, 'unsubscribe'])->middleware('throttle:30,1');
 Route::post('/cv/match', CvMatchController::class)->middleware('throttle:6,1');
+Route::get('/observatory', [ObservatoryController::class, 'overview']);
 
 Route::get('/articles', [ArticleController::class, 'index']);
 Route::get('/articles/{slug}', [ArticleController::class, 'show']);

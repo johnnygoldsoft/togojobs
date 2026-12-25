@@ -3,7 +3,12 @@ import { api } from '../../lib/api'
 import { formatDateShort } from '../../lib/format'
 import type { AnalyticsOverview } from '../../lib/types'
 
-type MetricKey = 'page_views' | 'job_clicks' | 'applications' | 'article_views' | 'article_shares'
+type MetricKey =
+  | 'page_views'
+  | 'job_clicks'
+  | 'applications'
+  | 'article_views'
+  | 'article_shares'
 
 const metricLabels: Record<MetricKey, string> = {
   page_views: 'Pages vues',
@@ -115,6 +120,29 @@ export function AdminAnalytics() {
               <p className="mt-2 font-display text-3xl font-bold text-ink">{data.totals.events}</p>
             </div>
           </div>
+
+          <section className="card mt-6 p-6">
+            <h2 className="font-display text-lg font-bold text-ink">Accompagnement & confiance</h2>
+            <p className="mt-1 text-sm text-muted">
+              Signalements, alertes, préparation de candidature et observatoire sur les {days} derniers
+              jours.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              {[
+                { label: 'Signalements envoyés', value: data.totals.report_submitted ?? 0 },
+                { label: 'Changements de statut', value: data.totals.application_status_changed ?? 0 },
+                { label: 'Alertes créées', value: data.totals.saved_search_created ?? 0 },
+                { label: 'E-mails d’alerte', value: data.totals.alert_email_sent ?? 0 },
+                { label: 'Préparations ouvertes', value: data.totals.preparation_viewed ?? 0 },
+                { label: 'Visites observatoire', value: data.totals.observatory_view ?? 0 },
+              ].map((item) => (
+                <div key={item.label} className="rounded-lg border border-line bg-paper p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">{item.label}</p>
+                  <p className="mt-2 font-display text-2xl font-bold text-ink">{item.value}</p>
+                </div>
+              ))}
+            </div>
+          </section>
 
           {data.funnel && (
             <section className="card mt-6 p-6">

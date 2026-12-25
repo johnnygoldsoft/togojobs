@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { applySeo } from '../lib/seo'
+import { applySeo, getSiteName } from '../lib/seo'
 
 export function Login() {
   const { user, loading, login, register } = useAuth()
@@ -15,8 +15,8 @@ export function Login() {
 
   useEffect(() => {
     applySeo({
-      title: 'Connexion — TogoJobs',
-      description: 'Connectez-vous à votre compte TogoJobs pour gérer vos favoris et votre CV.',
+      title: `Connexion — ${getSiteName()}`,
+      description: `Connectez-vous à votre compte ${getSiteName()} pour suivre vos candidatures, vos alertes et préparer vos entretiens.`,
     })
   }, [])
 

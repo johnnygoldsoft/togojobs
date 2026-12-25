@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { Pagination } from '../components/Pagination'
 import { api } from '../lib/api'
-import { applySeo } from '../lib/seo'
+import { applySeo, getSiteName } from '../lib/seo'
 import { formatDateShort, readingTime } from '../lib/format'
 import type { Article, ArticleCategory, Pagination as PaginationType } from '../lib/types'
 
@@ -24,7 +24,7 @@ export function Articles() {
 
   useEffect(() => {
     applySeo({
-      title: 'Conseils carrière et emploi au Togo — TogoJobs',
+      title: `Conseils carrière et emploi au Togo — ${getSiteName()}`,
       description:
         'Guides pratiques pour rédiger votre CV, réussir vos entretiens et décrocher un stage ou un emploi au Togo.',
       url: window.location.href,

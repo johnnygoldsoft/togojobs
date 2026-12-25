@@ -142,6 +142,31 @@ export type PreparationResponse = {
   }
 }
 
+export type ObservatoryRankRow = {
+  label: string
+  count: number
+  share: number
+}
+
+export type ObservatoryOverview = {
+  generated_at: string
+  thresholds: { lists: number; contracts: number }
+  totals: {
+    active_jobs: number
+    verified_jobs: number
+    companies: number
+    cities: number
+    sectors: number
+    new_this_week: number
+  }
+  sectors: ObservatoryRankRow[]
+  cities: ObservatoryRankRow[]
+  contracts: ObservatoryRankRow[]
+  top_recruiters: ObservatoryRankRow[]
+  monthly: { month: string; label: string; count: number }[]
+  trend: { current_month: number; previous_month: number }
+}
+
 export type Pagination<T> = {
   data: T[]
   current_page: number

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { formatDateShort, toDateTimeLocal } from '../../lib/format'
+import { getSiteName } from '../../lib/seo'
 import type { Article, ArticleCategory } from '../../lib/types'
 
 type ArticleForm = {
@@ -326,10 +327,10 @@ export function AdminArticles() {
           <div className="mt-4 rounded-lg border border-line bg-paper p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">Aperçu Google</p>
             <p className="mt-2 truncate text-sm text-accent">
-              {form.meta_title || `${form.title || 'Titre de l’article'} | TogoJobs`}
+              {form.meta_title || `${form.title || 'Titre de l’article'} | ${getSiteName()}`}
             </p>
             <p className="mt-0.5 truncate text-xs text-success">
-              togojobs.tg/conseils/{form.slug || 'slug-de-larticle'}
+              kekeliemploi.tg/conseils/{form.slug || 'slug-de-larticle'}
             </p>
             <p className="mt-1 line-clamp-2 text-sm text-ink-soft">
               {form.meta_description || form.excerpt || 'La description de votre article apparaîtra ici.'}

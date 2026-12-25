@@ -1,7 +1,7 @@
 <?php echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
 <rss version="2.0">
     <channel>
-        <title>TogoJobs — Offres d'emploi et stages au Togo</title>
+        <title>{{ trim((string) \App\Models\SiteSetting::query()->where('key', 'site_name')->value('value')) ?: 'Kekeli Emploi' }} — Offres d'emploi et stages au Togo</title>
         <link>{{ url('/') }}</link>
         <description>Dernières offres d'emploi et de stages agrégées au Togo.</description>
         <language>fr</language>
