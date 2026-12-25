@@ -69,11 +69,17 @@ export function AdminSources() {
     setMessage(null)
     setError(null)
     try {
-      const res = await api<{ message: string }>(`/api/admin/sources/${source.id}/scrape`, {
-        method: 'POST',
-      })
-      setMessage(res.message)
-      setTimeout(load, 1500)
+      const res = await api<{
+        log: { status: string; items_found: number; items_created: number; error_message: string | null }
+      }>(`/api/admin/sources/${source.id}/scrape`, { method: 'POST' })
+      if (res.log.status === 'success') {
+        setMessage(
+          `Scraping de « ${source.name} » terminé : ${res.log.items_found} offre(s) trouvée(s), ${res.log.items_created} ajoutée(s).`
+        )
+      } else {
+        setError(`Échec du scraping de « ${source.name} » : ${res.log.error_message || 'erreur inconnue'}`)
+      }
+      load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Scraping impossible.')
     } finally {

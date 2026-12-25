@@ -32,7 +32,7 @@ class SourceSeeder extends Seeder
                 'name' => 'ANPE Togo',
                 'base_url' => 'https://www.anpetogo.org',
                 'scraper_type' => 'html',
-                'is_active' => false,
+                'is_active' => true,
             ],
         ];
 

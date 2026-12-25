@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\ScrapeSourceJob;
 use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\JobListing;
@@ -62,14 +61,13 @@ class AdminApiController extends Controller
         return response()->json(['message' => 'Source supprimée.']);
     }
 
-    public function scrapeSource(Source $source): JsonResponse
+    public function scrapeSource(Source $source, \App\Services\ScraperManager $manager): JsonResponse
     {
-        ScrapeSourceJob::dispatch($source->id);
+        $log = $manager->scrapeSource($source);
 
         return response()->json([
-            'queued' => true,
-            'message' => 'Scraping de « '.$source->name.' » lancé en arrière-plan.',
-        ], 202);
+            'log' => $log->load('source:id,name'),
+        ]);
     }
 
     public function jobs(Request $request): JsonResponse

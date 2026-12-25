@@ -10,7 +10,13 @@ use Symfony\Component\DomCrawler\Crawler;
 
 class HtmlScraper implements JobScraperInterface
 {
-    private const LINK_PATTERN = '/(offre|emploi|job|stage|vacance|recrutement|poste|carriere|career)/i';
+    /**
+     * Only follow links that point to an individual job/stage detail page,
+     * e.g. /offres/responsable-ressources-humaines.
+     */
+    private const DETAIL_PATH_PATTERN = '~/(offres?|emplois?|jobs?|stages?|postes?|vacances?)/([^/?#]+)~i';
+
+    private const GENERIC_ANCHOR_PATTERN = '/^(voir|lire|postuler|d[ée]tails?|en savoir|consulter|plus d|cliquer)/iu';
 
     public function scrape(Source $source): array
     {
@@ -28,16 +34,28 @@ class HtmlScraper implements JobScraperInterface
 
         $crawler->filter('a[href]')->each(function (Crawler $node) use (&$seen, &$items, $source) {
             $href = trim((string) $node->attr('href'));
-            $title = trim(preg_replace('/\s+/u', ' ', $node->text('')));
             $url = $this->absoluteUrl($href, $source->base_url);
-
-            if (! $url || mb_strlen($title) < 12 || mb_strlen($title) > 180) {
+            if (! $url) {
                 return;
             }
-            if (! preg_match(self::LINK_PATTERN, $href) && ! preg_match(self::LINK_PATTERN, $title)) {
+
+            $path = (string) (parse_url($url, PHP_URL_PATH) ?? '');
+            if (! preg_match(self::DETAIL_PATH_PATTERN, $path, $matches)) {
+                return;
+            }
+
+            $slug = $matches[2];
+            // Ignore detail links that are actually just a section root like /offres/
+            if ($slug === '' || in_array(strtolower($slug), ['page', 'index'], true)) {
                 return;
             }
             if (isset($seen[$url])) {
+                return;
+            }
+
+            $anchorText = trim(preg_replace('/\s+/u', ' ', $node->text('')));
+            $title = $this->resolveTitle($anchorText, $slug);
+            if ($title === '' || mb_strlen($title) > 220) {
                 return;
             }
 
@@ -55,6 +73,23 @@ class HtmlScraper implements JobScraperInterface
         });
 
         return array_slice($items, 0, 60);
+    }
+
+    private function resolveTitle(string $anchorText, string $slug): string
+    {
+        $clean = trim(preg_replace('/\s*\(nouvel onglet\)\s*/iu', '', $anchorText) ?? '');
+
+        if (
+            $clean === '' ||
+            mb_strlen($clean) < 8 ||
+            preg_match(self::GENERIC_ANCHOR_PATTERN, $clean) === 1
+        ) {
+            $slug = rawurldecode($slug);
+            $slug = preg_replace('/-\d+$/', '', $slug) ?? $slug;
+            $clean = ucfirst(mb_strtolower(str_replace(['-', '_'], ' ', $slug)));
+        }
+
+        return trim($clean);
     }
 
     private function absoluteUrl(string $href, string $baseUrl): ?string

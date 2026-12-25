@@ -215,6 +215,27 @@ class RefonteTest extends TestCase
             ->assertSee('Développeur Laravel', false);
     }
 
+    public function test_admin_scrape_runs_synchronously_and_returns_log(): void
+    {
+        $admin = $this->admin();
+        $source = Source::create([
+            'name' => 'Mock Sync',
+            'base_url' => 'https://togojobs.local/mock',
+            'scraper_type' => 'mock',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/admin/sources/{$source->id}/scrape")
+            ->assertOk()
+            ->assertJsonPath('log.status', 'success')
+            ->assertJsonPath('log.items_found', 4)
+            ->assertJsonPath('log.items_created', 4);
+
+        $this->assertDatabaseCount('job_listings', 4);
+        $this->assertDatabaseHas('scrape_logs', ['source_id' => $source->id, 'status' => 'success']);
+    }
+
     public function test_admin_can_moderate_jobs_and_get_rich_stats(): void
     {
         $admin = $this->admin();

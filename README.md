@@ -52,16 +52,16 @@ Ouvrez l’adresse locale affichée par Vite, généralement `http://localhost:5
 
 L’espace d’administration permet de gérer les sources et le scraping, les offres, les articles (éditeur Markdown, brouillons/programmation/publication, SEO par article), les catégories, les statistiques first-party et les réglages SEO/Analytics (GA4, Meta Pixel, robots.txt, réseaux sociaux).
 
-## Scraping en arrière-plan
+## Scraping
 
-Le bouton « Scraper » de l’espace admin met le scraping en file d’attente (`QUEUE_CONNECTION=database`). Lancez un worker dans un troisième terminal :
+Le bouton « Scraper » de l’espace admin exécute le scraping immédiatement et affiche le nombre d’offres trouvées et ajoutées, sans worker requis. Le scraping peut aussi être lancé en ligne de commande :
 
 ```powershell
 Set-Location backend
-php artisan queue:work
+php artisan jobs:scrape
 ```
 
-La commande `php artisan jobs:scrape` reste disponible pour une exécution synchrone.
+Le scheduler Laravel (`php artisan schedule:run`) lance automatiquement la collecte toutes les 4 heures et l’expiration des offres chaque jour.
 
 ## Routes frontend
 
