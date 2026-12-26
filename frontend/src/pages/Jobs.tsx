@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Bell, Bookmark, Briefcase, Search } from 'lucide-react'
+import { Bell, Bookmark, Briefcase, FileText, Search, Sparkles } from 'lucide-react'
 import { JobCard } from '../components/JobCard'
 import { Pagination } from '../components/Pagination'
 import { useAuth } from '../context/AuthContext'
@@ -56,6 +56,7 @@ export function Jobs() {
     if (location) params.set('location', location)
     if (category) params.set('category', category)
     if (sort === 'deadline') params.set('sort', 'deadline')
+    if (sort === 'relevance') params.set('sort', 'relevance')
     params.set('page', String(page))
 
     api<JobsResponse>(`/api/jobs?${params.toString()}`)
@@ -103,6 +104,9 @@ export function Jobs() {
   const categories = data?.categories ?? []
   const locations = data?.locations ?? []
   const hasCriteria = Boolean(q || jobType || location || category)
+  const strongMatches = cvScores
+    ? Object.values(cvScores).filter((score) => score >= 50).length
+    : 0
 
   const createAlert = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -360,22 +364,51 @@ export function Jobs() {
           </button>
         </div>
 
-        {cvScores && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-            <span>
-              {sort === 'relevance'
-                ? 'Offres classées par pertinence selon votre CV enregistré.'
-                : 'Votre CV est analysé : activez le tri « Pertinence (CV) » ci-dessus.'}
-            </span>
+        {cvScores ? (
+          <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-accent/20 bg-accent-soft/60 p-4 sm:flex-row sm:items-center">
+            <p className="flex items-start gap-2.5 text-sm leading-6 text-ink-soft sm:items-center">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent sm:mt-0" aria-hidden="true" />
+              <span>
+                <span className="font-semibold text-ink">Score de correspondance affiché sur chaque offre</span>{' '}
+                selon votre CV · {Object.keys(cvScores).length} offres analysées · {strongMatches} avec un
+                bon match (≥ 50 %).
+                {sort !== 'relevance' && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      onClick={() => updateParams({ sort: 'relevance' })}
+                      className="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+                    >
+                      Trier par pertinence
+                    </button>
+                  </>
+                )}
+              </span>
+            </p>
             <button
               type="button"
               onClick={clearCvScores}
-              className="font-medium text-ink underline-offset-4 hover:underline"
+              className="shrink-0 text-sm font-medium text-ink underline-offset-4 hover:underline"
             >
-              Retirer le tri CV
+              Masquer les scores
             </button>
           </div>
-        )}
+        ) : user ? (
+          <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-dashed border-line-strong bg-surface p-4 sm:flex-row sm:items-center">
+            <p className="flex items-start gap-2.5 text-sm leading-6 text-ink-soft sm:items-center">
+              <FileText className="mt-0.5 h-4 w-4 shrink-0 text-accent sm:mt-0" aria-hidden="true" />
+              Importez votre CV pour afficher votre score de correspondance sur chaque offre et trier
+              les offres par pertinence.
+            </p>
+            <Link
+              to="/profil?tab=preparation"
+              className="btn-accent shrink-0 !py-2 text-sm"
+            >
+              Analyser mon CV
+            </Link>
+          </div>
+        ) : null}
 
         {error && <p className="card mt-6 p-5 text-sm text-danger">{error}</p>}
 

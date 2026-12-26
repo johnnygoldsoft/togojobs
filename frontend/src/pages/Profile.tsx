@@ -125,7 +125,9 @@ export function Profile() {
       setUser(data.user)
       await loadMatches()
       const count = data.keywords_count ?? data.user.cv_keywords?.length ?? 0
-      setCvMsg(`CV analysé : ${count} mot${count > 1 ? 's' : ''}-clé${count > 1 ? 's' : ''} détecté${count > 1 ? 's' : ''}.`)
+      setCvMsg(
+        `CV analysé : ${count} mot${count > 1 ? 's' : ''}-clé${count > 1 ? 's' : ''} détecté${count > 1 ? 's' : ''}. Score de correspondance affiché sur les offres.`
+      )
     } catch (err) {
       setCvError(err instanceof Error ? err.message : 'Impossible d’analyser ce PDF.')
     } finally {
@@ -189,6 +191,18 @@ export function Profile() {
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join('')
+
+  const profile = user.cv_profile
+  const profileItems = [
+    profile?.years_experience != null
+      ? `${profile.years_experience} an${profile.years_experience > 1 ? 's' : ''} d’expérience`
+      : null,
+    profile?.education ?? null,
+    profile?.languages?.length ? profile.languages.join(', ') : null,
+  ].filter(Boolean) as string[]
+  const strongMatches = cvScores
+    ? Object.values(cvScores).filter((score) => score >= 50).length
+    : 0
 
   return (
     <div>
@@ -365,14 +379,36 @@ export function Profile() {
               <section className="card p-6">
                 <h2 className="font-display text-lg font-bold text-ink">CV enregistré</h2>
                 <p className="mt-1 text-sm text-muted">
-                  Importez votre CV PDF pour trier les offres par pertinence lors de vos recherches.
+                  Importez votre CV PDF pour afficher votre score de correspondance sur chaque offre et
+                  trier les offres par pertinence.
                 </p>
-                {cvMsg && <p className="mt-4 rounded-lg bg-accent-soft p-3 text-sm text-accent">{cvMsg}</p>}
+                {cvMsg && (
+                  <div className="mt-4 rounded-lg bg-accent-soft p-3 text-sm text-accent">
+                    <p>{cvMsg}</p>
+                    {user.cv_path && (
+                      <Link
+                        to="/offres?sort=relevance"
+                        className="mt-1.5 inline-flex text-xs font-semibold underline underline-offset-4"
+                      >
+                        Voir les offres classées par pertinence
+                      </Link>
+                    )}
+                  </div>
+                )}
                 {cvError && <p className="mt-4 rounded-lg bg-danger/5 p-3 text-sm text-danger">{cvError}</p>}
 
                 {user.cv_path ? (
                   <div className="mt-5 rounded-lg border border-line bg-paper p-4">
                     <p className="text-sm font-semibold text-ink">CV actif et sauvegardé</p>
+                    {profileItems.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {profileItems.map((item) => (
+                          <span key={item} className="chip">
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {user.cv_keywords && user.cv_keywords.length > 0 && (
                       <p className="mt-2 text-sm leading-6 text-muted">
                         Mots-clés extraits : {user.cv_keywords.slice(0, 12).join(', ')}
@@ -380,7 +416,8 @@ export function Profile() {
                     )}
                     {cvScores && (
                       <p className="mt-2 text-sm text-accent">
-                        Correspondance calculée pour {Object.keys(cvScores).length} offres actives.
+                        Correspondance calculée pour {Object.keys(cvScores).length} offres actives
+                        {strongMatches > 0 ? ` · ${strongMatches} avec un bon match (≥ 50 %)` : ''}.
                       </p>
                     )}
                     <div className="mt-4 flex flex-wrap gap-3">

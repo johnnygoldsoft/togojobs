@@ -2,15 +2,18 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowUpRight, Bookmark, Building2, MapPin } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { MatchScoreBadge, MatchScoreBar } from './MatchScore'
 import { formatDateShort, daysLeft } from '../lib/format'
 import type { JobListing } from '../lib/types'
 
 export function JobCard({ job }: { job: JobListing }) {
-  const { favorites, toggleFavorite } = useAuth()
+  const { favorites, toggleFavorite, cvScores, cvDetails } = useAuth()
   const isFavorite = favorites.includes(job.id)
   const remaining = daysLeft(job.deadline_at)
   const isVerified = job.verification_status === 'verified'
   const isSuspect = job.verification_status === 'suspect'
+  const matchScore = cvScores ? cvScores[job.id] : undefined
+  const matchDetail = cvDetails ? cvDetails[job.id] : undefined
 
   return (
     <article className="card card-hover group relative flex h-full flex-col overflow-hidden p-5">
@@ -49,6 +52,26 @@ export function JobCard({ job }: { job: JobListing }) {
           {job.title}
         </Link>
       </h3>
+
+      {typeof matchScore === 'number' && (
+        <div className="mt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <MatchScoreBadge score={matchScore} />
+            {matchDetail && matchDetail.keywords_count > 0 && (
+              <span className="text-[11px] font-medium text-muted">
+                {matchDetail.matched_count}/{matchDetail.keywords_count} mots-clés de l’offre
+              </span>
+            )}
+          </div>
+          <MatchScoreBar score={matchScore} className="mt-2" />
+          {matchDetail && matchDetail.matched.length > 0 && (
+            <p className="mt-1.5 line-clamp-1 text-[11px] text-muted">
+              Présents dans votre CV :{' '}
+              <span className="font-medium text-ink-soft">{matchDetail.matched.slice(0, 3).join(', ')}</span>
+            </p>
+          )}
+        </div>
+      )}
 
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         <span className="inline-flex items-center gap-1.5">

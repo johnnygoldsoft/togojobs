@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { api, getToken, setToken as persistToken } from '../lib/api'
-import type { AuthUser } from '../lib/types'
+import type { AuthUser, MatchDetail } from '../lib/types'
 
 const FAV_KEY = 'togojobs_favorites'
 
@@ -18,6 +18,7 @@ type AuthContextValue = {
   loading: boolean
   favorites: number[]
   cvScores: Record<number, number> | null
+  cvDetails: Record<number, MatchDetail> | null
   login: (email: string, password: string) => Promise<AuthUser>
   register: (name: string, email: string, password: string) => Promise<AuthUser>
   logout: () => Promise<void>
@@ -44,20 +45,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(() => Boolean(getToken()))
   const [favorites, setFavorites] = useState<number[]>(() => readLocalFavorites())
   const [cvScores, setCvScores] = useState<Record<number, number> | null>(null)
+  const [cvDetails, setCvDetails] = useState<Record<number, MatchDetail> | null>(null)
+
+  const clearCvScores = useCallback(() => {
+    setCvScores(null)
+    setCvDetails(null)
+  }, [])
 
   const loadMatches = useCallback(async () => {
     try {
-      const data = await api<{ scores: Record<number, number> | unknown[] }>('/api/profile/matches')
+      const data = await api<{
+        scores?: Record<string, number> | unknown[]
+        details?: Record<string, MatchDetail> | unknown[]
+      }>('/api/profile/matches')
       const raw = data.scores
       if (!raw || Array.isArray(raw) || Object.keys(raw).length === 0) {
-        setCvScores(null)
+        clearCvScores()
         return
       }
-      setCvScores(raw as Record<number, number>)
+
+      const scores: Record<number, number> = {}
+      for (const [id, value] of Object.entries(raw)) {
+        const numericId = Number(id)
+        const score = Number(value)
+        if (Number.isFinite(numericId) && Number.isFinite(score)) {
+          scores[numericId] = Math.max(0, Math.min(100, Math.round(score)))
+        }
+      }
+      if (Object.keys(scores).length === 0) {
+        clearCvScores()
+        return
+      }
+      setCvScores(scores)
+
+      const details: Record<number, MatchDetail> = {}
+      if (data.details && !Array.isArray(data.details)) {
+        for (const [id, detail] of Object.entries(data.details)) {
+          const numericId = Number(id)
+          if (!Number.isFinite(numericId) || !detail || typeof detail !== 'object') continue
+          details[numericId] = {
+            score: Number(detail.score) || 0,
+            matched: Array.isArray(detail.matched) ? detail.matched.map(String) : [],
+            matched_count: Number(detail.matched_count) || 0,
+            keywords_count: Number(detail.keywords_count) || 0,
+          }
+        }
+      }
+      setCvDetails(Object.keys(details).length > 0 ? details : null)
     } catch {
-      setCvScores(null)
+      clearCvScores()
     }
-  }, [])
+  }, [clearCvScores])
 
   const fetchMe = useCallback(async () => {
     const data = await api<{ user: AuthUser; favorite_ids: number[] }>('/api/auth/me')
@@ -67,11 +105,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(FAV_KEY, JSON.stringify(data.favorite_ids.map(Number)))
     }
     if (data.user?.cv_path && (data.user.cv_keywords?.length ?? 0) > 0) {
-      loadMatches()
+      await loadMatches()
     } else {
-      setCvScores(null)
+      clearCvScores()
     }
-  }, [loadMatches])
+  }, [loadMatches, clearCvScores])
 
   useEffect(() => {
     let active = true
@@ -86,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         persistToken(null)
         setTokenState(null)
         setUser(null)
-        setCvScores(null)
+        clearCvScores()
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -94,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [token, fetchMe])
+  }, [token, fetchMe, clearCvScores])
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -135,9 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     persistToken(null)
     setTokenState(null)
     setUser(null)
-    setCvScores(null)
+    clearCvScores()
     setFavorites(readLocalFavorites())
-  }, [])
+  }, [clearCvScores])
 
   const toggleFavorite = useCallback(
     async (jobId: number) => {
@@ -172,15 +210,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       favorites,
       cvScores,
+      cvDetails,
       login,
       register,
       logout,
       toggleFavorite,
       setUser,
       loadMatches,
-      clearCvScores: () => setCvScores(null),
+      clearCvScores,
     }),
-    [user, token, loading, favorites, cvScores, login, register, logout, toggleFavorite, loadMatches]
+    [user, token, loading, favorites, cvScores, cvDetails, login, register, logout, toggleFavorite, loadMatches, clearCvScores]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

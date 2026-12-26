@@ -4,11 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\JobListing;
+use App\Services\KeywordExtractor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class JobController extends Controller
 {
+    public function __construct(private readonly KeywordExtractor $extractor)
+    {
+    }
+
     public function index(Request $request): JsonResponse
     {
         $query = JobListing::query()
@@ -36,13 +42,44 @@ class JobController extends Controller
         }
 
         $sort = trim((string) $request->query('sort', 'recent'));
-        if ($sort === 'deadline') {
-            $query->orderByRaw('deadline_at IS NULL')->orderBy('deadline_at');
-        } else {
-            $query->orderByDesc('published_at')->orderByDesc('id');
-        }
+        $user = $request->user('sanctum');
+        $cvKeywords = $user?->cv_keywords ?? [];
 
-        $jobs = $query->paginate(12)->withQueryString();
+        if ($sort === 'relevance' && ! empty($cvKeywords)) {
+            $all = (clone $query)->reorder()->get();
+            $scores = $this->extractor->matchAll($cvKeywords, $all)['scores'];
+
+            $sorted = $all->sort(function (JobListing $a, JobListing $b) use ($scores): int {
+                $scoreComparison = ($scores[$b->id] ?? 0) <=> ($scores[$a->id] ?? 0);
+                if ($scoreComparison !== 0) {
+                    return $scoreComparison;
+                }
+                $publishedComparison = ($b->published_at?->getTimestamp() ?? 0) <=> ($a->published_at?->getTimestamp() ?? 0);
+                if ($publishedComparison !== 0) {
+                    return $publishedComparison;
+                }
+
+                return $b->id <=> $a->id;
+            })->values();
+
+            $perPage = 12;
+            $page = max(1, (int) $request->query('page', 1));
+            $jobs = new LengthAwarePaginator(
+                $sorted->forPage($page, $perPage)->values(),
+                $sorted->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+        } else {
+            if ($sort === 'deadline') {
+                $query->orderByRaw('deadline_at IS NULL')->orderBy('deadline_at');
+            } else {
+                $query->orderByDesc('published_at')->orderByDesc('id');
+            }
+
+            $jobs = $query->paginate(12)->withQueryString();
+        }
 
         $locations = JobListing::query()
             ->where('status', 'active')

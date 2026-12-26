@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowLeft, FileText, Search, Trash2, Upload } from 'lucide-react'
 import { PreparationPanel } from '../components/PreparationPanel'
+import { MatchScoreBadge } from '../components/MatchScore'
 import { useAuth } from '../context/AuthContext'
 import { api, trackEvent } from '../lib/api'
 import { applySeo } from '../lib/seo'
 import type { AuthUser, JobListing, JobsResponse } from '../lib/types'
 
 export function PreparationContent({ embedded = false }: { embedded?: boolean }) {
-  const { user, loading, setUser, loadMatches, clearCvScores } = useAuth()
+  const { user, loading, setUser, loadMatches, clearCvScores, cvScores } = useAuth()
 
   const [cvLoading, setCvLoading] = useState(false)
   const [cvError, setCvError] = useState<string | null>(null)
@@ -25,10 +26,14 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
     if (!embedded) applySeo({ title: 'CV & préparation — Kekeli Emploi' })
   }, [embedded])
 
+  const hasCv = Boolean(user?.cv_path && (user.cv_keywords?.length ?? 0) > 0)
+
   useEffect(() => {
+    if (loading) return
     let active = true
     setJobsLoading(true)
-    api<JobsResponse>('/api/jobs?page=1&sort=recent')
+    const sortMode = hasCv ? 'relevance' : 'recent'
+    api<JobsResponse>(`/api/jobs?page=1&sort=${sortMode}`)
       .then((res) => {
         if (!active) return
         const list = res.jobs.data ?? []
@@ -44,7 +49,12 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
     return () => {
       active = false
     }
-  }, [])
+  }, [loading, hasCv, user?.cv_path])
+
+  const sortedJobs = useMemo(() => {
+    if (!cvScores) return jobs
+    return [...jobs].sort((a, b) => (cvScores[b.id] ?? -1) - (cvScores[a.id] ?? -1))
+  }, [jobs, cvScores])
 
   if (loading) {
     return <div className="container-page py-16 text-sm text-muted">Chargement…</div>
@@ -56,7 +66,7 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
     e.preventDefault()
     setJobsLoading(true)
     setJobsError(null)
-    const params = new URLSearchParams({ page: '1', sort: 'recent' })
+    const params = new URLSearchParams({ page: '1', sort: hasCv ? 'relevance' : 'recent' })
     if (jobQuery.trim()) params.set('q', jobQuery.trim())
     try {
       const res = await api<JobsResponse>(`/api/jobs?${params.toString()}`)
@@ -89,7 +99,9 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
       await loadMatches()
       setPrepVersion((v) => v + 1)
       const count = data.keywords_count ?? data.top_keywords?.length ?? 0
-      setCvMsg(`CV analysé : ${count} mot${count > 1 ? 's' : ''}-clé${count > 1 ? 's' : ''} détecté${count > 1 ? 's' : ''}.`)
+      setCvMsg(
+        `CV analysé : ${count} mot${count > 1 ? 's' : ''}-clé${count > 1 ? 's' : ''} détecté${count > 1 ? 's' : ''}. Score de correspondance mis à jour sur les offres.`
+      )
     } catch (err) {
       setCvError(err instanceof Error ? err.message : 'Impossible d’analyser ce PDF.')
     } finally {
@@ -116,6 +128,14 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
   }
 
   const selectedJob = jobs.find((job) => job.id === selectedJobId) ?? null
+  const profile = user.cv_profile
+  const profileItems = [
+    profile?.years_experience != null
+      ? `${profile.years_experience} an${profile.years_experience > 1 ? 's' : ''} d’expérience`
+      : null,
+    profile?.education ?? null,
+    profile?.languages?.length ? profile.languages.join(', ') : null,
+  ].filter(Boolean) as string[]
 
   return (
     <div className={embedded ? '' : 'container-page py-10 sm:py-14'}>
@@ -153,8 +173,35 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
               <FileText className="h-5 w-5 shrink-0 text-accent" />
             </div>
 
-            {cvMsg && <p className="mt-4 rounded-lg bg-accent-soft p-3 text-sm text-accent">{cvMsg}</p>}
+            {cvMsg && (
+              <div className="mt-4 rounded-lg bg-accent-soft p-3 text-sm text-accent">
+                <p>{cvMsg}</p>
+                {user.cv_path && (
+                  <Link
+                    to="/offres?sort=relevance"
+                    className="mt-1.5 inline-flex text-xs font-semibold underline underline-offset-4"
+                  >
+                    Voir les offres classées par pertinence
+                  </Link>
+                )}
+              </div>
+            )}
             {cvError && <p className="mt-4 rounded-lg bg-danger/5 p-3 text-sm text-danger">{cvError}</p>}
+
+            {profileItems.length > 0 && (
+              <div className="mt-4 rounded-lg border border-line bg-paper p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Profil détecté
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {profileItems.map((item) => (
+                    <span key={item} className="chip">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {user.cv_keywords && user.cv_keywords.length > 0 && (
               <div className="mt-4">
@@ -231,8 +278,9 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
                 <p className="text-sm text-muted">Aucune offre trouvée pour cette recherche.</p>
               )}
               {!jobsLoading &&
-                jobs.map((job) => {
+                sortedJobs.map((job) => {
                   const selected = job.id === selectedJobId
+                  const score = cvScores ? cvScores[job.id] : undefined
                   return (
                     <button
                       key={job.id}
@@ -251,7 +299,12 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
                           : 'border-line bg-paper/50 hover:border-ink/20 hover:bg-paper'
                       }`}
                     >
-                      <p className="text-sm font-semibold leading-snug text-ink">{job.title}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold leading-snug text-ink">{job.title}</p>
+                        {typeof score === 'number' && (
+                          <MatchScoreBadge score={score} className="shrink-0 !px-2" />
+                        )}
+                      </div>
                       <p className="mt-0.5 text-xs text-muted">
                         {job.company || 'Entreprise confidentielle'}
                         {job.location ? ` · ${job.location}` : ''} · {job.job_type}

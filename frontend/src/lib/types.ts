@@ -117,6 +117,19 @@ export type PreparationChecklistItem = {
   hint: string
 }
 
+export type CvProfile = {
+  years_experience: number | null
+  education: string | null
+  languages: string[]
+}
+
+export type MatchDetail = {
+  score: number
+  matched: string[]
+  matched_count: number
+  keywords_count: number
+}
+
 export type PreparationDiagnostic = {
   keywords_count: number
   score: number
@@ -221,6 +234,7 @@ export type AuthUser = {
   role: 'user' | 'admin'
   cv_path: string | null
   cv_keywords: string[] | null
+  cv_profile?: CvProfile | null
   preferred_category: string | null
   preferred_location: string | null
 }

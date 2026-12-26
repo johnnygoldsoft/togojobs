@@ -243,6 +243,119 @@ class PreparationTest extends TestCase
         $this->assertContains('laravel', $response->json('top_keywords'));
         $this->assertGreaterThan(50, $response->json("scores.{$job->id}"));
         $this->assertArrayNotHasKey((string) $expired->id, $response->json('scores'));
+        $this->assertSame($response->json("scores.{$job->id}"), $response->json("details.{$job->id}.score"));
+
+        $bad = $this->post('/api/cv/match', [
+            'cv' => UploadedFile::fake()->createWithContent('scan.pdf', "%PDF-1.4\nnot really a pdf\n%%EOF\n"),
+        ], ['Accept' => 'application/json']);
+        $bad->assertStatus(422)->assertJsonValidationErrors('cv');
+    }
+
+    public function test_match_aliases_and_short_tokens_are_recognized(): void
+    {
+        $extractor = app(KeywordExtractor::class);
+
+        $keywords = $extractor->keywords('Maîtrise de Go, C# et JS');
+        $this->assertContains('go', $keywords);
+        $this->assertContains('c#', $keywords);
+        $this->assertContains('js', $keywords);
+
+        $job = $this->makeJob([
+            'title' => 'Poste JavaScript React',
+            'summary' => 'Node.js et PostgreSQL.',
+        ]);
+
+        $this->assertGreaterThan(0, $extractor->matchScore(['js', 'reactjs', 'nodejs', 'postgres'], $job));
+        $this->assertSame(99, $extractor->matchScore(['javascript', 'react', 'node', 'postgresql'], $job));
+
+        // Variantes développeur / développement reconnues comme équivalentes.
+        $devJob = $this->makeJob(['title' => 'Développeur', 'summary' => '']);
+        $this->assertSame(99, $extractor->matchScore(['developpement'], $devJob));
+    }
+
+    public function test_cv_profile_detects_experience_education_and_languages(): void
+    {
+        $extractor = app(KeywordExtractor::class);
+
+        $profile = $extractor->profileFromText(
+            'Developpeur web avec 5 ans d experience. Licence informatique. Langues : francais, anglais.'
+        );
+        $this->assertSame(5, $profile['years_experience']);
+        $this->assertSame('Licence', $profile['education']);
+        $this->assertEqualsCanonicalizing(['Français', 'Anglais'], $profile['languages']);
+
+        $periodProfile = $extractor->profileFromText('Developpeur 2019 - 2022 et 2023 - present. Master.');
+        $this->assertSame((int) date('Y') - 2019, $periodProfile['years_experience']);
+        $this->assertSame('Master', $periodProfile['education']);
+    }
+
+    public function test_cv_upload_returns_profile_and_matches_include_details(): void
+    {
+        Storage::fake('local');
+        $user = $this->makeUser();
+        $job = $this->makeJob([
+            'title' => 'Developpeur Laravel',
+            'summary' => 'Laravel, MySQL, Docker et Git.',
+        ]);
+
+        $upload = $this->actingAs($user, 'sanctum')->post('/api/profile/cv', [
+            'cv' => UploadedFile::fake()->createWithContent(
+                'cv.pdf',
+                $this->makePdf('Developpeur Laravel PHP MySQL Docker avec 5 ans d experience Licence francais anglais')
+            ),
+        ], ['Accept' => 'application/json']);
+
+        $upload->assertOk()
+            ->assertJsonPath('profile.years_experience', 5)
+            ->assertJsonPath('profile.education', 'Licence')
+            ->assertJsonPath('profile.languages', ['Français', 'Anglais']);
+
+        $user->refresh();
+        $this->assertSame('Licence', $user->cv_profile['education']);
+
+        $matches = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/profile/matches')
+            ->assertOk();
+
+        $this->assertSame($matches->json("scores.{$job->id}"), $matches->json("details.{$job->id}.score"));
+        $this->assertContains('laravel', $matches->json("details.{$job->id}.matched"));
+        $this->assertGreaterThan(0, $matches->json("details.{$job->id}.matched_count"));
+        $this->assertGreaterThan(0, $matches->json("details.{$job->id}.keywords_count"));
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson('/api/profile/cv')
+            ->assertOk()
+            ->assertJsonPath('has_cv', false);
+        $user->refresh();
+        $this->assertNull($user->cv_profile);
+    }
+
+    public function test_relevance_sort_orders_best_matches_first_across_pages(): void
+    {
+        $user = $this->makeUser(['cv_keywords' => ['laravel', 'php', 'mysql', 'docker']]);
+
+        $weak = $this->makeJob([
+            'title' => 'Agent commercial',
+            'summary' => 'Vente et relation client.',
+            'published_at' => now(),
+        ]);
+        $strong = $this->makeJob([
+            'title' => 'Développeur Laravel PHP',
+            'summary' => 'MySQL et Docker.',
+            'published_at' => now()->subDays(3),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/jobs?sort=relevance')
+            ->assertOk();
+
+        $ids = collect($response->json('jobs.data'))->pluck('id')->all();
+        $this->assertSame([$strong->id, $weak->id], $ids);
+
+        // Sans CV, le tri de pertinence retombe sur les offres récentes.
+        $this->app['auth']->forgetGuards();
+        $guest = $this->getJson('/api/jobs?sort=relevance')->assertOk();
+        $this->assertSame($weak->id, $guest->json('jobs.data.0.id'));
     }
 
     public function test_job_category_label_does_not_inflate_match_scores(): void

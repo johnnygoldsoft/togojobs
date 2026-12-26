@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Bookmark, Calendar, ExternalLink, Flag, MapPin, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { ShareButtons } from '../components/ShareButtons'
 import { PreparationPanel } from '../components/PreparationPanel'
+import { MatchScoreBadge, MatchScoreBar } from '../components/MatchScore'
 import { useAuth } from '../context/AuthContext'
 import { api, trackEvent } from '../lib/api'
 import { applySeo, getSiteName } from '../lib/seo'
@@ -19,7 +20,7 @@ const REPORT_REASONS: { value: string; label: string }[] = [
 
 export function JobDetail() {
   const { id } = useParams()
-  const { favorites, toggleFavorite, user } = useAuth()
+  const { favorites, toggleFavorite, user, cvScores, cvDetails } = useAuth()
   const [job, setJob] = useState<JobListing | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -144,6 +145,8 @@ export function JobDetail() {
   const shareTitle = `${job.title}${job.company ? ` — ${job.company}` : ''}`
   const verification = job.verification_status ?? 'unverified'
   const sourceName = job.source?.name || 'notre source partenaire'
+  const matchScore = cvScores ? cvScores[job.id] : undefined
+  const matchDetail = cvDetails ? cvDetails[job.id] : undefined
 
   return (
     <div className="container-page py-10 sm:py-14">
@@ -169,6 +172,7 @@ export function JobDetail() {
                   {job.job_type}
                 </span>
                 {job.category && <span className="text-xs font-medium text-muted">{job.category}</span>}
+                {typeof matchScore === 'number' && <MatchScoreBadge score={matchScore} showLabel />}
               </p>
               <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
                 {job.title}
@@ -346,6 +350,60 @@ export function JobDetail() {
 
         <aside className="lg:col-span-4">
           <div className="card sticky top-24 p-6">
+            {typeof matchScore === 'number' && (
+              <div className="mb-5 rounded-xl border border-line bg-paper p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Correspondance avec votre CV
+                </p>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="font-display text-2xl font-extrabold tracking-tight text-ink">
+                    {matchScore} %
+                  </span>
+                  <MatchScoreBadge score={matchScore} />
+                </div>
+                <MatchScoreBar score={matchScore} className="mt-2.5" />
+                {matchDetail && matchDetail.keywords_count > 0 && (
+                  <p className="mt-2 text-xs text-muted">
+                    {matchDetail.matched_count}/{matchDetail.keywords_count} mots-clés de l’offre présents
+                    dans votre CV.
+                  </p>
+                )}
+                {matchDetail && matchDetail.matched.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {matchDetail.matched.map((word) => (
+                      <span
+                        key={word}
+                        className="rounded-full border border-accent/20 bg-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-accent"
+                      >
+                        {word}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {!prepOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setPrepOpen(true)}
+                    className="btn-secondary mt-3 w-full !py-2 text-sm"
+                  >
+                    Voir le diagnostic complet
+                  </button>
+                )}
+              </div>
+            )}
+
+            {user && !cvScores && (
+              <div className="mb-5 rounded-xl border border-dashed border-line-strong bg-paper p-4 text-sm leading-6 text-ink-soft">
+                <p className="font-semibold text-ink">Connaissez votre score de correspondance</p>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  Importez votre CV pour comparer vos compétences aux mots-clés de chaque offre.
+                </p>
+                <Link to="/profil?tab=preparation" className="mt-2 inline-flex text-xs font-semibold text-accent hover:underline">
+                  Analyser mon CV
+                </Link>
+              </div>
+            )}
+
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">Candidature</p>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
               Vous serez redirigé vers{' '}

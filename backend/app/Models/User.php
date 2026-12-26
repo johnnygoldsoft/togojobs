@@ -27,6 +27,7 @@ class User extends Authenticatable
         'role',
         'cv_path',
         'cv_keywords',
+        'cv_profile',
         'preferred_category',
         'preferred_location',
     ];
@@ -52,6 +53,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'cv_keywords' => 'array',
+            'cv_profile' => 'array',
         ];
     }
 

@@ -55,7 +55,8 @@ class ProfileController extends Controller
             'cv-'.Str::lower(Str::random(10)).'.pdf',
             'local'
         );
-        $keywords = $this->extractor->extractFromPdf(Storage::disk('local')->path($path));
+        $analysis = $this->extractor->analyzePdf(Storage::disk('local')->path($path));
+        $keywords = $analysis['keywords'];
 
         if (empty($keywords)) {
             Storage::disk('local')->delete($path);
@@ -72,6 +73,7 @@ class ProfileController extends Controller
         $user->update([
             'cv_path' => $path,
             'cv_keywords' => $keywords,
+            'cv_profile' => $analysis['profile'],
         ]);
 
         return response()->json([
@@ -79,6 +81,7 @@ class ProfileController extends Controller
             'has_cv' => true,
             'keywords_count' => count($keywords),
             'top_keywords' => array_slice($keywords, 0, 12),
+            'profile' => $analysis['profile'],
         ]);
     }
 
@@ -93,6 +96,7 @@ class ProfileController extends Controller
         $user->update([
             'cv_path' => null,
             'cv_keywords' => null,
+            'cv_profile' => null,
         ]);
 
         return response()->json([
@@ -106,15 +110,18 @@ class ProfileController extends Controller
         $keywords = $request->user()->cv_keywords ?? [];
 
         if (empty($keywords)) {
-            return response()->json(['scores' => []]);
+            return response()->json(['scores' => [], 'details' => []]);
         }
 
         $jobs = JobListing::query()
             ->where('status', 'active')
             ->get(['id', 'title', 'category', 'summary']);
 
+        $matches = $this->extractor->matchAll($keywords, $jobs);
+
         return response()->json([
-            'scores' => $this->extractor->scoresForJobs($keywords, $jobs),
+            'scores' => $matches['scores'],
+            'details' => $matches['details'],
         ]);
     }
 
