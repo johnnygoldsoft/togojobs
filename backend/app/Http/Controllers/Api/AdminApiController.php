@@ -50,7 +50,7 @@ class AdminApiController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'base_url' => ['required', 'url', 'max:500'],
-            'scraper_type' => ['required', 'in:rss,html,mock'],
+            'scraper_type' => ['required', 'in:'.implode(',', \App\Services\ScraperManager::TYPES)],
             'is_active' => ['boolean'],
         ]);
 

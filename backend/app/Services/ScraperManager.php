@@ -6,14 +6,30 @@ use App\Contracts\JobScraperInterface;
 use App\Models\JobListing;
 use App\Models\ScrapeLog;
 use App\Models\Source;
+use App\Services\Scrapers\AfriqueEmploisScraper;
+use App\Services\Scrapers\EmploiTgScraper;
+use App\Services\Scrapers\FreyaConnectScraper;
 use App\Services\Scrapers\HtmlScraper;
+use App\Services\Scrapers\JaxeTalentsScraper;
 use App\Services\Scrapers\MockScraper;
+use App\Services\Scrapers\OpportuniteEmploisScraper;
 use App\Services\Scrapers\RssScraper;
 use InvalidArgumentException;
 use Throwable;
 
 class ScraperManager
 {
+    public const TYPES = [
+        'mock',
+        'rss',
+        'html',
+        'emploi_tg',
+        'opportunite_emplois',
+        'freya_connect',
+        'jaxe_talents',
+        'afrique_emplois',
+    ];
+
     public function __construct(
         private readonly JobNormalizer $normalizer,
         private readonly TelegramNotifier $telegramNotifier,
@@ -25,6 +41,11 @@ class ScraperManager
             'mock' => app(MockScraper::class),
             'rss' => app(RssScraper::class),
             'html' => app(HtmlScraper::class),
+            'emploi_tg' => app(EmploiTgScraper::class),
+            'opportunite_emplois' => app(OpportuniteEmploisScraper::class),
+            'freya_connect' => app(FreyaConnectScraper::class),
+            'jaxe_talents' => app(JaxeTalentsScraper::class),
+            'afrique_emplois' => app(AfriqueEmploisScraper::class),
             default => throw new InvalidArgumentException("Unsupported scraper type: {$source->scraper_type}"),
         };
     }

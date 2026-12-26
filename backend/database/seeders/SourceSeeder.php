@@ -34,6 +34,36 @@ class SourceSeeder extends Seeder
                 'scraper_type' => 'html',
                 'is_active' => true,
             ],
+            [
+                'name' => 'Emploi.tg',
+                'base_url' => 'https://www.emploi.tg/recherche-jobs-togo',
+                'scraper_type' => 'emploi_tg',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Opportunité Emplois Togo',
+                'base_url' => 'https://opportunite-emplois.org/pays/togo/',
+                'scraper_type' => 'opportunite_emplois',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Freya Connect',
+                'base_url' => 'https://freya-connect.com/offres',
+                'scraper_type' => 'freya_connect',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'JAXE Talents',
+                'base_url' => 'https://www.jaxetalents.com/offres-emploi',
+                'scraper_type' => 'jaxe_talents',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Afrique Emplois Togo',
+                'base_url' => 'https://afriqueemplois.com/tg',
+                'scraper_type' => 'afrique_emplois',
+                'is_active' => true,
+            ],
         ];
 
         foreach ($sources as $source) {

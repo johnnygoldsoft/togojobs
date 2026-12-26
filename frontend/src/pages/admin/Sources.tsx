@@ -140,6 +140,11 @@ export function AdminSources() {
           >
             <option value="rss">RSS</option>
             <option value="html">HTML</option>
+            <option value="emploi_tg">Emploi.tg</option>
+            <option value="opportunite_emplois">Opportunité Emplois</option>
+            <option value="freya_connect">Freya Connect</option>
+            <option value="jaxe_talents">JAXE Talents</option>
+            <option value="afrique_emplois">Afrique Emplois</option>
             <option value="mock">Démo</option>
           </select>
         </div>
