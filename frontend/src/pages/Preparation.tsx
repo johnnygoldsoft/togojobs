@@ -13,6 +13,7 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
   const [cvLoading, setCvLoading] = useState(false)
   const [cvError, setCvError] = useState<string | null>(null)
   const [cvMsg, setCvMsg] = useState<string | null>(null)
+  const [prepVersion, setPrepVersion] = useState(0)
 
   const [jobs, setJobs] = useState<JobListing[]>([])
   const [jobsLoading, setJobsLoading] = useState(true)
@@ -76,17 +77,19 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
     try {
       const formData = new FormData()
       formData.append('cv', file)
-      const data = await api<{ user: AuthUser; top_keywords?: string[] }>('/api/profile/cv', {
+      const data = await api<{
+        user: AuthUser
+        top_keywords?: string[]
+        keywords_count?: number
+      }>('/api/profile/cv', {
         method: 'POST',
         body: formData,
       })
       setUser(data.user)
       await loadMatches()
-      setCvMsg(
-        data.top_keywords && data.top_keywords.length > 0
-          ? `CV analysé : ${data.top_keywords.length} mots-clés clés détectés.`
-          : 'CV enregistré.'
-      )
+      setPrepVersion((v) => v + 1)
+      const count = data.keywords_count ?? data.top_keywords?.length ?? 0
+      setCvMsg(`CV analysé : ${count} mot${count > 1 ? 's' : ''}-clé${count > 1 ? 's' : ''} détecté${count > 1 ? 's' : ''}.`)
     } catch (err) {
       setCvError(err instanceof Error ? err.message : 'Impossible d’analyser ce PDF.')
     } finally {
@@ -103,6 +106,7 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
       const data = await api<{ user: AuthUser }>('/api/profile/cv', { method: 'DELETE' })
       setUser(data.user)
       clearCvScores()
+      setPrepVersion((v) => v + 1)
       setCvMsg('CV supprimé.')
     } catch (err) {
       setCvError(err instanceof Error ? err.message : 'Erreur lors de la suppression.')
@@ -280,7 +284,7 @@ export function PreparationContent({ embedded = false }: { embedded?: boolean })
                 </Link>
               </div>
               <div className="mt-5">
-                <PreparationPanel jobId={selectedJob.id} />
+                <PreparationPanel jobId={selectedJob.id} refreshKey={prepVersion} />
               </div>
             </div>
           ) : (

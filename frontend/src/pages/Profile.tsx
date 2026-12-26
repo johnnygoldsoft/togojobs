@@ -44,6 +44,7 @@ export function Profile() {
 
   const [cvLoading, setCvLoading] = useState(false)
   const [cvError, setCvError] = useState<string | null>(null)
+  const [cvMsg, setCvMsg] = useState<string | null>(null)
 
   const [appSummary, setAppSummary] = useState<ApplicationSummary | null>(null)
   const [alertCount, setAlertCount] = useState<number | null>(null)
@@ -113,15 +114,18 @@ export function Profile() {
   const uploadCv = async (file: File) => {
     setCvLoading(true)
     setCvError(null)
+    setCvMsg(null)
     try {
       const formData = new FormData()
       formData.append('cv', file)
-      const data = await api<{ user: AuthUser }>('/api/profile/cv', {
+      const data = await api<{ user: AuthUser; keywords_count?: number }>('/api/profile/cv', {
         method: 'POST',
         body: formData,
       })
       setUser(data.user)
       await loadMatches()
+      const count = data.keywords_count ?? data.user.cv_keywords?.length ?? 0
+      setCvMsg(`CV analysé : ${count} mot${count > 1 ? 's' : ''}-clé${count > 1 ? 's' : ''} détecté${count > 1 ? 's' : ''}.`)
     } catch (err) {
       setCvError(err instanceof Error ? err.message : 'Impossible d’analyser ce PDF.')
     } finally {
@@ -132,10 +136,12 @@ export function Profile() {
   const removeCv = async () => {
     setCvLoading(true)
     setCvError(null)
+    setCvMsg(null)
     try {
       const data = await api<{ user: AuthUser }>('/api/profile/cv', { method: 'DELETE' })
       setUser(data.user)
       clearCvScores()
+      setCvMsg('CV supprimé.')
     } catch (err) {
       setCvError(err instanceof Error ? err.message : 'Erreur lors de la suppression.')
     } finally {
@@ -361,6 +367,7 @@ export function Profile() {
                 <p className="mt-1 text-sm text-muted">
                   Importez votre CV PDF pour trier les offres par pertinence lors de vos recherches.
                 </p>
+                {cvMsg && <p className="mt-4 rounded-lg bg-accent-soft p-3 text-sm text-accent">{cvMsg}</p>}
                 {cvError && <p className="mt-4 rounded-lg bg-danger/5 p-3 text-sm text-danger">{cvError}</p>}
 
                 {user.cv_path ? (

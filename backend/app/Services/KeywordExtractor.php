@@ -35,7 +35,14 @@ class KeywordExtractor
         'merci', 'bienvenue', 'rejoindre', 'rejoignez', 'venir', 'voir', 'plus', 'info',
         'infos', 'details', 'detail', 'annonce', 'reference', 'ref', 'www', 'http', 'https',
         'com', 'org', 'net', 'mail', 'email', 'tel', 'telephone', 'adresse',
+        'etc', 'aujourd', 'hui', 'present', 'actuel', 'actuelle', 'actuellement',
+        'postes', 'charge', 'charges', 'chargee', 'cadre', 'trice',
+        'gmail', 'hotmail', 'outlook', 'yahoo',
+        'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+        'septembre', 'octobre', 'novembre', 'decembre',
     ];
+
+    private const CV_KEYWORDS_LIMIT = 300;
 
     /** @var array<string, true> */
     private array $stopwordMap;
@@ -60,18 +67,9 @@ class KeywordExtractor
      */
     public function extract(string $text): array
     {
-        $tokens = preg_split('/[^\p{L}\p{N}+#]+/u', mb_strtolower($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $map = [];
 
-        foreach ($tokens as $token) {
-            $token = trim($token);
-            if (mb_strlen($token) < self::MIN_LENGTH || preg_match('/^\d+$/', $token)) {
-                continue;
-            }
-            if (str_starts_with($token, '+') || str_starts_with($token, '#')) {
-                continue;
-            }
-
+        foreach ($this->tokens($text) as $token) {
             $key = $this->normalize($token);
             if ($key === '' || isset($this->stopwordMap[$key]) || isset($map[$key])) {
                 continue;
@@ -92,6 +90,43 @@ class KeywordExtractor
     }
 
     /**
+     * Mots-clés classés par fréquence décroissante (puis ordre d'apparition).
+     * Les compétences répétées dans un CV remontent ainsi en tête de liste.
+     *
+     * @return array<int, string>
+     */
+    public function rankedKeywords(string $text, int $limit = self::CV_KEYWORDS_LIMIT): array
+    {
+        $counts = [];
+        $order = [];
+        $labels = [];
+        $position = 0;
+
+        foreach ($this->tokens($text) as $token) {
+            $key = $this->normalize($token);
+            if ($key === '' || isset($this->stopwordMap[$key])) {
+                continue;
+            }
+            if (! isset($counts[$key])) {
+                $counts[$key] = 0;
+                $order[$key] = $position++;
+                $labels[$key] = $token;
+            }
+            $counts[$key]++;
+        }
+
+        $keys = array_keys($counts);
+        usort($keys, static function (string $a, string $b) use ($counts, $order): int {
+            return ($counts[$b] <=> $counts[$a]) ?: ($order[$a] <=> $order[$b]);
+        });
+
+        return array_map(
+            static fn (string $key): string => $labels[$key],
+            array_slice($keys, 0, $limit)
+        );
+    }
+
+    /**
      * @return array<int, string>
      */
     public function extractFromPdf(string $absolutePath): array
@@ -103,7 +138,48 @@ class KeywordExtractor
             return [];
         }
 
-        return $this->keywords($text);
+        return $this->rankedKeywords($text);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function tokens(string $text): array
+    {
+        $raw = preg_split('/[^\p{L}\p{N}+#]+/u', mb_strtolower($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $tokens = [];
+
+        foreach ($raw as $token) {
+            $token = trim($token);
+            if (mb_strlen($token) < self::MIN_LENGTH || preg_match('/^\d+$/', $token)) {
+                continue;
+            }
+            if (str_starts_with($token, '+') || str_starts_with($token, '#')) {
+                continue;
+            }
+            $tokens[] = $token;
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * @return array<string, array{label: string, weight: int}>
+     */
+    private function jobKeywordWeights(JobListing $job): array
+    {
+        $weights = [];
+
+        foreach ($this->extract((string) $job->title) as $key => $label) {
+            $weights[$key] = ['label' => $label, 'weight' => 3];
+        }
+        foreach ($this->extract((string) $job->summary) as $key => $label) {
+            if (! isset($weights[$key])) {
+                $weights[$key] = ['label' => $label, 'weight' => 1];
+            }
+        }
+
+        return $weights;
     }
 
     /**
@@ -111,13 +187,10 @@ class KeywordExtractor
      */
     public function jobKeywordMap(JobListing $job): array
     {
-        $text = implode(' ', array_filter([
-            $job->title,
-            $job->category,
-            $job->summary,
-        ]));
-
-        return $this->extract($text);
+        return array_map(
+            static fn (array $entry): string => $entry['label'],
+            $this->jobKeywordWeights($job)
+        );
     }
 
     /**
@@ -150,20 +223,33 @@ class KeywordExtractor
      */
     public function matchScore(array $cvKeywords, JobListing $job): int
     {
-        $jobMap = $this->jobKeywordMap($job);
-        if (empty($jobMap)) {
+        return $this->scoreFromWeights($this->keys($cvKeywords), $this->jobKeywordWeights($job));
+    }
+
+    /**
+     * @param array<string, true> $cvKeys
+     * @param array<string, array{label: string, weight: int}> $weights
+     */
+    private function scoreFromWeights(array $cvKeys, array $weights): int
+    {
+        if (empty($weights)) {
             return 0;
         }
 
-        $cvKeys = $this->keys($cvKeywords);
+        $total = 0;
         $matched = 0;
-        foreach (array_keys($jobMap) as $key) {
+        foreach ($weights as $key => $entry) {
+            $total += $entry['weight'];
             if (isset($cvKeys[$key])) {
-                $matched++;
+                $matched += $entry['weight'];
             }
         }
 
-        return min(99, (int) round(($matched / count($jobMap)) * 100));
+        if ($total === 0) {
+            return 0;
+        }
+
+        return min(99, (int) round(($matched / $total) * 100));
     }
 
     /**
@@ -188,21 +274,22 @@ class KeywordExtractor
      */
     public function diagnose(array $cvKeywords, JobListing $job): array
     {
-        $jobMap = $this->jobKeywordMap($job);
+        $weights = $this->jobKeywordWeights($job);
         $cvKeys = $this->keys($cvKeywords);
 
         $matched = [];
         $missing = [];
-        foreach ($jobMap as $key => $label) {
+        foreach ($weights as $key => $entry) {
             if (isset($cvKeys[$key])) {
-                $matched[] = $label;
+                $matched[] = $entry['label'];
             } else {
-                $missing[] = $label;
+                $missing[] = $entry['label'];
             }
         }
 
         return [
-            'keywords_count' => count($jobMap),
+            'keywords_count' => count($weights),
+            'score' => $this->scoreFromWeights($cvKeys, $weights),
             'matched' => array_slice($matched, 0, 20),
             'missing' => array_slice($missing, 0, 20),
             'matched_count' => count($matched),

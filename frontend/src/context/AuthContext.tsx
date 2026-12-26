@@ -47,8 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadMatches = useCallback(async () => {
     try {
-      const data = await api<{ scores: Record<number, number> }>('/api/profile/matches')
-      setCvScores(data.scores ?? {})
+      const data = await api<{ scores: Record<number, number> | unknown[] }>('/api/profile/matches')
+      const raw = data.scores
+      if (!raw || Array.isArray(raw) || Object.keys(raw).length === 0) {
+        setCvScores(null)
+        return
+      }
+      setCvScores(raw as Record<number, number>)
     } catch {
       setCvScores(null)
     }
@@ -61,8 +66,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setFavorites(data.favorite_ids.map(Number))
       localStorage.setItem(FAV_KEY, JSON.stringify(data.favorite_ids.map(Number)))
     }
-    if (data.user?.cv_path) {
+    if (data.user?.cv_path && (data.user.cv_keywords?.length ?? 0) > 0) {
       loadMatches()
+    } else {
+      setCvScores(null)
     }
   }, [loadMatches])
 

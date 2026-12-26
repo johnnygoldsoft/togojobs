@@ -49,9 +49,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
     Route::post('/profile/password', [ProfileController::class, 'changePassword']);
-    Route::post('/profile/cv', [ProfileController::class, 'uploadCv']);
+    Route::post('/profile/cv', [ProfileController::class, 'uploadCv'])->middleware('throttle:10,1');
     Route::delete('/profile/cv', [ProfileController::class, 'deleteCv']);
-    Route::get('/profile/matches', [ProfileController::class, 'matches']);
+    Route::get('/profile/matches', [ProfileController::class, 'matches'])->middleware('throttle:60,1');
 
     Route::post('/favorites/{job}', [ProfileController::class, 'addFavorite']);
     Route::delete('/favorites/{job}', [ProfileController::class, 'removeFavorite']);

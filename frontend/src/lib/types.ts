@@ -119,6 +119,7 @@ export type PreparationChecklistItem = {
 
 export type PreparationDiagnostic = {
   keywords_count: number
+  score: number
   matched: string[]
   missing: string[]
   matched_count: number

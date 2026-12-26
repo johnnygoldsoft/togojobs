@@ -5,7 +5,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import type { PreparationResponse } from '../lib/types'
 
-export function PreparationPanel({ jobId }: { jobId: number }) {
+export function PreparationPanel({ jobId, refreshKey = 0 }: { jobId: number; refreshKey?: number }) {
   const { user } = useAuth()
   const [data, setData] = useState<PreparationResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -35,7 +35,7 @@ export function PreparationPanel({ jobId }: { jobId: number }) {
     return () => {
       active = false
     }
-  }, [jobId])
+  }, [jobId, refreshKey])
 
   const copyLetter = async () => {
     try {
@@ -48,7 +48,7 @@ export function PreparationPanel({ jobId }: { jobId: number }) {
   }
 
   if (loading) {
-    return <div className="card h-52 animate-pulse bg-black/[0.02]" />
+    return <div className="skeleton h-52" />
   }
 
   if (error || !data) {
@@ -94,6 +94,30 @@ export function PreparationPanel({ jobId }: { jobId: number }) {
             </p>
           )}
         </div>
+        {hasCv && diagnostic.keywords_count > 0 && (
+          <div className="mt-3">
+            <div className="flex items-center justify-between gap-3 text-xs font-semibold">
+              <span className="text-ink-soft">Correspondance avec l’offre</span>
+              <span className="text-accent">{diagnostic.score} %</span>
+            </div>
+            <div
+              className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/[0.06]"
+              role="progressbar"
+              aria-label="Correspondance du CV avec l’offre"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={diagnostic.score}
+            >
+              <div
+                className="h-full rounded-full transition-[width] duration-700 ease-out"
+                style={{
+                  width: `${diagnostic.score > 0 ? Math.max(3, diagnostic.score) : 0}%`,
+                  backgroundImage: 'var(--grad-brand)',
+                }}
+              />
+            </div>
+          </div>
+        )}
         {hasCv && diagnostic.matched.length > 0 && (
           <div className="mt-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">

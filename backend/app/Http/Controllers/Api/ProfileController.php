@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
@@ -49,13 +50,24 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+        $path = $request->file('cv')->storeAs(
+            "cvs/{$user->id}",
+            'cv-'.Str::lower(Str::random(10)).'.pdf',
+            'local'
+        );
+        $keywords = $this->extractor->extractFromPdf(Storage::disk('local')->path($path));
+
+        if (empty($keywords)) {
+            Storage::disk('local')->delete($path);
+
+            throw ValidationException::withMessages([
+                'cv' => ['Aucun texte exploitable n’a pu être extrait de ce PDF. Vérifiez qu’il contient du texte sélectionnable (et non un scan ou une image) puis réessayez.'],
+            ]);
+        }
 
         if ($user->cv_path) {
             Storage::disk('local')->delete($user->cv_path);
         }
-
-        $path = $request->file('cv')->storeAs("cvs/{$user->id}", 'cv.pdf', 'local');
-        $keywords = $this->extractor->extractFromPdf(Storage::disk('local')->path($path));
 
         $user->update([
             'cv_path' => $path,
@@ -65,6 +77,7 @@ class ProfileController extends Controller
         return response()->json([
             'user' => $user->fresh(),
             'has_cv' => true,
+            'keywords_count' => count($keywords),
             'top_keywords' => array_slice($keywords, 0, 12),
         ]);
     }
